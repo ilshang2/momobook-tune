@@ -197,7 +197,16 @@ CPU 1104 MHz、GPU 600 MHz 跟最低頻同一個電壓，所以把**最低頻率
 ## 9. 背景小問題
 
 - **HyRead 與台灣雲端書庫在前景或背景時，每秒都嘗試連線相機服務**（log `CameraManagerGlobal: Connecting to camera service` → `Camera service is unavailable`，20 秒各 46 次）。momo 韌體拿掉了 `cameraserver`，兩個 App 的排程執行緒（`pool-1-thread-1`）就一直重試。它不會阻止系統深度休眠，但螢幕亮著時會多喚醒 CPU。沒有好的修法，只能讓 App 不用時被關掉。
-- **Aurora 匿名帳號只拿得到英文語言包**：HyRead、台灣雲端書庫的中文字串在 `config.zh` 分割包裡，但 Aurora 的匿名共用帳號登記的語言清單沒有中文，裝起來介面是英文；偽裝成別的裝置會得到「Server busy」。可以從裝了正版的手機抓 `split_config.zh.apk`，用 `pm install-create -p <套件>` 補裝（簽章必須相同才裝得上）。
+- **Aurora 匿名帳號只拿得到英文語言包**：HyRead、台灣雲端書庫的中文字串在 `config.zh` 分割包裡，但 Aurora 的匿名共用帳號登記的語言清單沒有中文，裝起來介面是英文；偽裝成別的裝置會得到「Server busy」。**已實測可修**（2026-12-19）：從 Play 商店裝了同版本的手機抓 `split_config.zh.apk`，用部分安裝補上去，介面立刻變中文，資料不會清掉：
+
+```sh
+adb -s <手機> shell pm path com.hyread.reader.v3 | grep split_config.zh   # 找路徑
+adb -s <手機> pull <路徑> hyread.zh.apk
+adb -s <閱讀器> install-multiple -r -p com.hyread.reader.v3 hyread.zh.apk
+```
+
+- 兩邊的 versionCode 要一樣，簽章也要一樣（不同就裝不上，不會弄壞）。
+- 之後用 Aurora 更新 App，會換回只有英文的分割包，要再補一次。
 - **HyRead「MY」頁偶發閃退**：WebView（Cromite 153）的繪圖程序以 SIGTRAP 結束，HyRead 跟著閃退；重開 HyRead 通常就好。第一批 10 次閃 3 次，之後 33 次都沒有。閃退時可用記憶體只剩約 200 MB；Chromium 配置記憶體失敗時會用 `IMMEDIATE_CRASH`（arm64 上就是 SIGTRAP）結束程序，所以最可能是記憶體不足，而不是 WebView 版本問題。
 
 ## 10. 其他量測
