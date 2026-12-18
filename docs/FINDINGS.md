@@ -218,3 +218,21 @@ CPU 1104 MHz、GPU 600 MHz 跟最低頻同一個電壓，所以把**最低頻率
 HWC 在 EBC 忙碌時會丟掉排隊中的畫面（log `composite_queue_ not empty and ebc busy, drop`），所以快速捲動時會跳格。
 
 **root App 授權**：Magisk App 從沒打開過時，`su` 請求會直接被拒（log `su: request rejected`），不會跳出授權視窗。要先開一次 Magisk App。
+
+## 11. 記憶體
+
+`dumpsys meminfo`（PSS）：HyRead 本身約 204 MB，**另外開了 3～4 個 WebView 繪圖程序（`com.android.webview:sandboxed_process0:...`），每個 52–59 MB，合計約 220 MB**。一開到書櫃就有 3 個（各分頁的網頁先載好），進 MY 頁變 4 個，回到桌面也不會關。整台 1.9 GB，HyRead 一開，可用記憶體從約 820 MB 掉到約 600 MB；如果再開讀墨等其他 App，就會逼近 HyRead 閃退時的約 200 MB。
+
+WebView 開發者工具的 `site-per-process` 是預設（沒開），所以多個繪圖程序是 HyRead 自己的設計，從外面改不了。可以做的是減少其他常駐程式：
+
+| 可考慮停用的預載（PSS） | 用途 |
+|---|---|
+| `com.android.printspooler`（6.9 MB） | 列印 |
+| `com.android.traceur`（6.5 MB） | 系統追蹤 |
+| `com.android.dynsystem`（6.3 MB） | 動態系統更新（DSU） |
+| `com.android.managedprovisioning`（6.5 MB） | 企業裝置佈建 |
+| `com.android.providers.calendar`（7.9 MB） | 行事曆儲存（沒有行事曆 App） |
+| `com.android.localtransport`（6.4 MB） | 本機備份傳輸 |
+| `com.android.se`（6.5 MB） | 安全元件（沒有 NFC） |
+
+合計約 45 MB。輸入法（搜狗，45 MB）、懸浮球（17.5 MB，工程模式要用）不要停。停用用 `pm disable-user --user 0`，可以完整還原。
