@@ -1,0 +1,100 @@
+sr=1 rt=0 mode=7 | scroll:      12 7 | tap:       8 7 
+sr=1 rt=0 mode=9 | scroll:      10 7 | tap:      10 7 
+sr=1 rt=0 mode=12 | scroll:       7 7 | tap:       7 7 
+sr=1 rt=1 mode=7 | scroll:      10 7 | tap:       8 7 
+sr=1 rt=1 mode=9 | scroll:      10 7 | tap:       9 7 
+sr=1 rt=1 mode=12 | scroll:       9 7 | tap:       8 7 
+sr=1 rt=2 mode=7 | scroll:       9 14 | tap:       8 14 
+sr=1 rt=2 mode=9 | scroll:       9 14 | tap:       9 14 
+sr=1 rt=2 mode=12 | scroll:       8 14 | tap:       7 14 
+sr=1 rt=3 mode=7 | scroll:       9 14 | tap:       8 14 
+sr=1 rt=3 mode=9 | scroll:       9 14 | tap:      10 14 
+sr=1 rt=3 mode=12 | scroll:       7 14 | tap:       6 14 
+sr=1 rt=4 mode=7 | scroll:       1 21 | tap: 
+sr=1 rt=4 mode=9 | scroll: | tap: 
+sr=1 rt=4 mode=12 | scroll: | tap: 
+sr=0 rt=0 mode=7 | scroll:       9 14 | tap:       9 14 
+sr=0 rt=0 mode=9 | scroll:       9 14 | tap:       8 14 
+sr=0 rt=0 mode=12 | scroll:       8 14 | tap:       7 14 
+sr=0 rt=1 mode=7 | scroll:       9 14 | tap:       9 14 
+sr=0 rt=1 mode=9 | scroll:       9 14 | tap:      10 14 
+sr=0 rt=1 mode=12 | scroll:       6 14 | tap:       6 14 
+sr=0 rt=2 mode=7 | scroll:       9 14 | tap:       7 14 
+sr=0 rt=2 mode=9 | scroll:       9 14 | tap:       9 14 
+sr=0 rt=2 mode=12 | scroll:       7 14 | tap:       7 14 
+sr=0 rt=3 mode=7 | scroll:       9 14 | tap:       9 14 
+sr=0 rt=3 mode=9 | scroll:       9 14 | tap:      10 14 
+sr=0 rt=3 mode=12 | scroll:       8 14 | tap:       7 14 
+sr=0 rt=4 mode=7 | scroll:      10 14 | tap:       9 14 
+sr=0 rt=4 mode=9 | scroll:       9 14 | tap:       9 14 
+sr=0 rt=4 mode=12 | scroll:       7 14 | tap:       7 14 
+rt=0 modes: 
+   full-events=0 continuous:      65 is_continuous_frame ->0  types:      65 content_type = 3 
+12-18 17:59:47.326   211   271 E hwc-eink-compositor-worker: hwc ReassessmentEpdMode PostEink ret ->0， refresh_interval ->0.000000
+12-18 17:59:47.373   211   271 E libc    : Access denied finding property "persist.ebook.use_rk_regal"
+12-18 17:59:47.386   211   271 E libc    : Access denied finding property "test.vendor.rkcfa.regal_type"
+rt=1 modes: 
+   full-events=0 continuous:      70 is_continuous_frame ->0  types:      70 content_type = 3 
+12-18 18:00:15.858   211   271 E libc    : Access denied finding property "persist.ebook.use_rk_regal"
+12-18 18:00:15.867   211   271 E libc    : Access denied finding property "test.vendor.rkcfa.regal_type"
+12-18 18:00:15.927   211   271 E libc    : Access denied finding property "persist.ebook.use_rk_regal"
+rt=2 modes: 
+   full-events=0 continuous:      66 is_continuous_frame ->0  types:      66 content_type = 3 
+12-18 18:00:41.880   211   271 E libc    : Access denied finding property "persist.ebook.use_rk_regal"
+12-18 18:00:41.886   211   271 E libc    : Access denied finding property "test.vendor.rkcfa.regal_type"
+12-18 18:00:42.081   211   271 E libc    : Access denied finding property "persist.ebook.use_rk_regal"
+rt=3 modes: 
+   full-events=0 continuous:      66 is_continuous_frame ->0  types:      66 content_type = 3 
+12-18 18:01:12.916   211   271 E libc    : Access denied finding property "persist.ebook.use_rk_regal"
+12-18 18:01:12.924   211   271 E libc    : Access denied finding property "test.vendor.rkcfa.regal_type"
+12-18 18:01:13.122   211   271 E libc    : Access denied finding property "persist.ebook.use_rk_regal"
+rt=0 commit: 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 
+      post:   7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 
+      ebc:    m = 0 m = 7 m = 7 m = 7 m = 7 
+rt=1 commit: 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 
+      post:   7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 
+      ebc:    m = 0 m = 7 m = 7 m = 7 m = 7 
+rt=2 commit: 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 
+      post:   14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 
+      ebc:    m = 0 m = 14 m = 14 m = 14 m = 14 
+rt=3 commit: 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 
+      post:   14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 
+      ebc:    m = 0 m = 14 m = 14 m = 14 m = 14 
+rt=0 run1: busy 0..0ms dur=0ms samples=1113
+rt=0 run2: busy 0..0ms dur=0ms samples=1112
+rt=0 run3: busy 0..0ms dur=0ms samples=1116
+rt=0 run4: busy 0..0ms dur=0ms samples=1143
+rt=0 run5: busy 0..0ms dur=0ms samples=1138
+rt=2 run1: busy 2090..2540ms dur=450ms samples=1125
+rt=2 run2: busy 0..0ms dur=0ms samples=1113
+rt=2 run3: busy 0..0ms dur=0ms samples=1096
+rt=2 run4: busy 260..530ms dur=270ms samples=1093
+rt=2 run5: busy 1300..1570ms dur=270ms samples=1106
+rt=0 run1 busy-segments(ms): 970-2140
+rt=0 run2 busy-segments(ms): 890-2050
+rt=0 run3 busy-segments(ms): 890-2060
+rt=0 run4 busy-segments(ms): 890-2050
+rt=2 run1 busy-segments(ms): 970-2880
+rt=2 run2 busy-segments(ms): 950-2940
+rt=2 run3 busy-segments(ms): 950-3050
+rt=2 run4 busy-segments(ms): 970-2860
+rt=0 run1 busy-segments(ms): 920-2070
+rt=0 run2 busy-segments(ms): 880-2040
+rt=0 run3 busy-segments(ms): 920-2080
+rt=0 run4 busy-segments(ms): 900-2060
+rt=2 run1 busy-segments(ms): 960-2850
+rt=2 run2 busy-segments(ms): 960-3090
+rt=2 run3 busy-segments(ms): 970-2970
+rt=2 run4 busy-segments(ms): 960-3030
+refresh_mode=12 -> rt=0 mode=7 commits:       1 21      32 7 
+refresh_mode=14 -> rt=0 mode=7 commits:      26 7 
+refresh_mode=9 -> rt=0 mode=7 commits:       1 21      21 7 
+refresh_mode=2 -> rt=2 mode=7 commits:      20 14       3 7 
+refresh_mode=7 -> rt=0 mode=7 commits:       1 21      22 7 
+restored: Row: 0 package_name=com.android.settings, refresh_mode=-1, is_refresh_setting=0  rt=0
+full refresh: Commit epd_mode = 7;PostEink einkMode->7;Commit epd_mode = 21;PostEink einkMode->21;
+moan_eink_mode=2 -> rt=2 commits:      29 14 
+moan_eink_mode=0 -> rt=0 commits:      22 7 
+moan_eink_mode=1 -> rt=1 commits:      24 7 
+Deleted 1 rows
+after delete: moan=null rt=0
