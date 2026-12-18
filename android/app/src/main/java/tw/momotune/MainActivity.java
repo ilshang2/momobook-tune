@@ -84,12 +84,20 @@ public class MainActivity extends Activity {
         root.addView(lrow);
         note("原廠隱藏的功能：依光感測器自動調整亮度與色溫。重新開機後生效。需要先授權一次（見最下面）。");
 
+        section("翻頁加速（需 root）");
+        boolean fast = Root.fastOn(this);
+        LinearLayout fr2 = hrow();
+        fr2.addView(choice("開", fast, () -> fast(true)));
+        fr2.addView(choice("關（原廠）", !fast, () -> fast(false)));
+        root.addView(fr2);
+        note("把 CPU 最低頻率拉到 1104 MHz、GPU 拉到 600 MHz（仍是最低電壓，不升壓），翻頁開始刷新快約 30%。開機自動套用。\n第一次使用前，先打開一次 Magisk App，之後按這裡才會跳出 root 授權視窗，按「允許」。用電腦 momotune.sh 開關過的話，這裡的顯示可能不同步。");
+
         section("每個 App");
         note("點 App 設定刷新模式、字的大小（DPI）、每幾頁全刷一次。App 至少要打開過一次。");
         appList();
 
         section("還原");
-        root.addView(button("全部還原（全域、自動調光、所有改過的 App）", this::resetAll));
+        root.addView(button("全部還原（全域、自動調光、翻頁加速、所有改過的 App）", this::resetAll));
 
         section("說明");
         note("「全域刷新」和「前光」需要用電腦授權一次（全域刷新也可以用原廠的「刷新模式」磚）：\nadb shell pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS");
@@ -161,6 +169,17 @@ public class MainActivity extends Activity {
         render();
     }
 
+    private void fast(boolean on) {
+        Toast.makeText(this, "設定中…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            boolean ok = Root.setFast(this, on);
+            runOnUiThread(() -> {
+                Toast.makeText(this, ok ? (on ? "已開啟翻頁加速" : "已關閉翻頁加速") : "沒有 root 權限：請先打開一次 Magisk App，再按一次並選「允許」", Toast.LENGTH_LONG).show();
+                render();
+            });
+        }).start();
+    }
+
     private void appDialog(String label, String pkg) {
         Eink.Row cur = Eink.read(this, pkg);
         if (cur == null) {
@@ -226,6 +245,7 @@ public class MainActivity extends Activity {
             android.provider.Settings.Global.putString(getContentResolver(), "mogu_auto_light_status", null);
             android.provider.Settings.Global.putString(getContentResolver(), "mogu_auto_warm_status", null);
         } catch (SecurityException ignored) {}
+        if (Root.fastOn(this)) new Thread(() -> Root.setFast(this, false)).start();
         int n = 0;
         for (String pkg : new ArrayList<>(store.allOriginals().keySet())) {
             Eink.Row o = store.original(pkg);

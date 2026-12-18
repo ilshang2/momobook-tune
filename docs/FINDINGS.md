@@ -183,6 +183,8 @@ device tree 的 OPP 表（`/proc/device-tree/cpu0-opp-table`、`opp-table2`）�
 
 CPU 1104 MHz、GPU 600 MHz 跟最低頻同一個電壓，所以把**最低頻率**拉到這裡不用升壓。閒置時核心仍會進 WFI／GPU 會斷電（`coarse_demand`），額外耗電應該很小；忙的時候反而更快做完回到閒置。實測翻頁開始刷新**快 31%**（383 → 263 ms），和全速幾乎一樣。耗電還沒量測（要拔掉 USB）。
 
+翻頁加速對 App 冷啟動沒有影響（4 個閱讀 App 平均 2600 → 2588 ms，在誤差內），冷啟動卡在 App 自己的初始化。
+
 `momotune.sh fast on`（需 root）會寫入 `/data/adb/service.d/momotune-fast.sh`，開機自動套用；`fast off` 刪除並還原原廠值。
 
 其他試過但沒有用的：
@@ -197,3 +199,22 @@ CPU 1104 MHz、GPU 600 MHz 跟最低頻同一個電壓，所以把**最低頻率
 - **HyRead 與台灣雲端書庫在前景或背景時，每秒都嘗試連線相機服務**（log `CameraManagerGlobal: Connecting to camera service` → `Camera service is unavailable`，20 秒各 46 次）。momo 韌體拿掉了 `cameraserver`，兩個 App 的排程執行緒（`pool-1-thread-1`）就一直重試。它不會阻止系統深度休眠，但螢幕亮著時會多喚醒 CPU。沒有好的修法，只能讓 App 不用時被關掉。
 - **Aurora 匿名帳號只拿得到英文語言包**：HyRead、台灣雲端書庫的中文字串在 `config.zh` 分割包裡，但 Aurora 的匿名共用帳號登記的語言清單沒有中文，裝起來介面是英文；偽裝成別的裝置會得到「Server busy」。可以從裝了正版的手機抓 `split_config.zh.apk`，用 `pm install-create -p <套件>` 補裝（簽章必須相同才裝得上）。
 - **HyRead「MY」頁偶發閃退**：WebView（Cromite 153）的繪圖程序以 SIGTRAP 結束，HyRead 跟著閃退；重開 HyRead 通常就好。
+
+## 10. 其他量測
+
+**開機**：從 `adb reboot` 到 `sys.boot_completed` 約 35 秒；核心開始後約 23 秒完成（`boot_progress_start` 5.0 s、zygote 預載 6.2→9.5 s、PMS 掃描 11.1→13.2 s、`ams_ready` 16.3 s、開機動畫結束 22.1 s）。以 RK3566 來說正常，沒有明顯卡住的階段。
+
+**hardware composer 的畫質相關屬性**（還沒實機目視比較）：
+
+| 屬性 | 推測用途 |
+|---|---|
+| `sys.eink.graydither.enable` | 灰階抖色 |
+| `persist.sys.mogu.256gray` | 256 階灰（Y8）路徑 |
+| `sys.gray.gammalevel`、`persist.sys.mogu.wallpaper_gamma` | 灰階／桌布 gamma 表 |
+| `persist.sys.mogu.factorgain` | 溫度補償（log：`FactorTemp`） |
+| `sys.diff.percent` | 畫面差異比例（決定局刷或全刷） |
+| `sys.eink.rgba2y4_by_rga` | 用 RGA 硬體做 RGBA→Y4 轉換（原廠 1） |
+
+HWC 在 EBC 忙碌時會丟掉排隊中的畫面（log `composite_queue_ not empty and ebc busy, drop`），所以快速捲動時會跳格。
+
+**root App 授權**：Magisk App 從沒打開過時，`su` 請求會直接被拒（log `su: request rejected`），不會跳出授權視窗。要先開一次 Magisk App。
