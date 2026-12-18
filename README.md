@@ -2,13 +2,16 @@
 
 momoBOOK 7 吋**彩色**閱讀器（ME0701-C-N）的電子紙調校工具與系統調查。**不需要 root。**
 
-- 全域或單一 App：**清楚模式**（GC16）／**快速模式**（DU）
+momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒有做出入口（設定畫面 `EinkSettingsActivity` 寫好了但沒註冊）。momotune 把它打開：
+
+- 單一 App：**清楚模式**（GC16）／**快速模式**（DU），例如閱讀 App 用清楚、瀏覽器用快速
 - 單一 App 的 **DPI**（字和介面大小，讓一頁塞得下更多內容）
 - 單一 App **每 N 次翻頁自動全刷**（清殘影）
-- **彩色參數**：飽和度、亮度、色彩深度（彩色機獨有，即時生效）
-- 一鍵**全螢幕刷新**、一鍵**還原**
+- 一鍵**還原**，回到出廠值（包括墨案出廠就替某些 App 設好的值）
 
-這些功能 momo 系統本來就有，只是沒有做進設定畫面。完整調查與實測數據見 [docs/FINDINGS.md](docs/FINDINGS.md)。
+有兩種用法：閱讀器上的 **App**，或電腦上用 adb 執行的**腳本**。
+
+原廠已經有的功能不重做：下拉選單的「刷新」（全螢幕刷新）、「刷新模式」（全域快速／清楚）、「彩色模式」（飽和度、亮度、深度、對比）。完整調查與實測數據見 [docs/FINDINGS.md](docs/FINDINGS.md)。
 
 > English: a no-root tuning script for the momoBOOK colour e-reader (Moaan-made, RK3566, Kaleido panel). Per-app refresh (GC16/DU), per-app DPI, per-app full-refresh interval, colour saturation/luminance/depth. Findings on how the colour HWC differs from the InkPalm are in docs/FINDINGS.md.
 
@@ -19,7 +22,15 @@ momoBOOK 7 吋**彩色**閱讀器（ME0701-C-N）的電子紙調校工具與系�
 
 在已 root 的 V05 彩色機上測試（全部以非 root 的 shell 身分執行）。**原廠未 root 的機器尚未驗證**，歡迎回報。
 
-## 使用
+## App
+
+1. 從 Releases 下載 `momotune.apk` 安裝（或自己編譯：`cd android && gradle assembleDebug`，純 Java、沒有第三方相依）
+2. 打開 momotune，點要調整的 App，選刷新、字的大小或全刷間隔
+3. 選用：要在 App 裡切全域模式，用電腦授權一次 `adb shell pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS`（也可以直接用原廠的「刷新模式」磚）
+
+App 只要求一個額外權限（結束背景 App，讓 DPI 下次開啟時生效），不連網路。
+
+## 腳本（adb）
 
 ```sh
 adb push momotune.sh /data/local/tmp/
@@ -33,7 +44,7 @@ adb shell sh /data/local/tmp/momotune.sh help
 | `app <套件名> mode quick\|clear\|default` | 單一 App 的刷新模式 |
 | `app <套件名> dpi <160-480>\|default` | 單一 App 的 DPI（原廠 300；數字小＝字小） |
 | `app <套件名> ghost <1-1000>\|default` | 單一 App 每 N 次局部刷新自動全刷一次 |
-| `color saturation\|luminance\|depth <0-100>` | 彩色參數（原廠 80／60／70） |
+| `color saturation\|luminance\|depth <0-100>` | 彩色參數（原廠 80／60／70；原廠「彩色模式」磚也能調） |
 | `color default` | 彩色參數還原 |
 | `full` | 全螢幕刷新一次 |
 | `reset` | 還原 momotune 改過的所有設定 |
@@ -54,7 +65,8 @@ $T app tw.ebookservice.voler dpi 260         # 台灣雲端書庫：介面字小
 - 只寫白名單裡的屬性與數值範圍。會讓畫面停住的 `refresh_type=4`、面板電壓 `pmic_vcom` 一律不碰
 - 第一次修改前，把原始設定備份到 `/data/local/tmp/momotune-backup.txt`
 - 每個 App 第一次被修改前的原始值，記在 `/data/local/tmp/momotune-apps.txt`；`reset` 還原成這些值，不會清掉墨案出廠就設好的 App
-- 回歸測試：修改出廠有預設值的 App 後執行 `reset`，整張設定表（37 列）與彩色屬性逐列比對，都跟修改前相同
+- 回歸測試：腳本與 App 各自修改出廠有預設值的 App 後還原，整張設定表（37 列）、彩色屬性、DPI 對照表逐列比對，都跟修改前相同
+- 不註冊桌面（HOME）：這台系統同時有兩個桌面 App 會讓 system_server 當機
 
 ## 致謝
 

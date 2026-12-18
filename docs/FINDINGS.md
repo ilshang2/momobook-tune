@@ -66,10 +66,22 @@ DU 每一格都比較快，所以捲動途中會畫出更多中間畫面，總�
 
 hardware composer 每一格都重新讀取（log：`ReassessmentEpdMode depth = 70 ,saturation = 80, luminance =60`），**改了下一格就生效**，不用重開機。彩色處理由 Rockchip CFA 函式庫（`rkcfaProcess`）完成。有效範圍與視覺效果還沒做系統性比較（截圖抓不到面板上的實際顏色）。
 
-## 4. 其他觀察
+## 4. 原廠已有、但沒有入口的功能
+
+| 功能 | 原廠入口 |
+|---|---|
+| 全螢幕刷新 | 下拉選單「刷新」磚（`refresh`） |
+| 全域 快速／清楚 | 下拉選單「刷新模式」磚（`refreshmode` → `moan_eink_mode`） |
+| 彩色 飽和度／深度／亮度／對比 | 下拉選單「彩色模式」磚（`colormode` → `com.android.systemui.moan.color.MoanColorModifyDialog`） |
+| **每個 App 的刷新、DPI、全刷間隔、對比、漂白** | **沒有**：`com.android.systemui.moan.eink.EinkSettingsActivity` 有程式碼，但沒有在 manifest 註冊，也沒有任何地方呼叫 |
+| 刷新模式對話框（A2／GC16／GLR16） | **沒有**：`com.moan.setting.dialog.RefreshModeDialog` 沒有被建立，而且只寫無效的 `sys.eink.mode` |
+
+## 5. 其他觀察
 
 - hardware composer 會查 `persist.ebook.use_rk_regal`、`test.vendor.rkcfa.regal_type`（Rockchip Regal 去殘影），但 SELinux 不讓它讀，所以這兩個參數目前無法使用。
 - 待機／關機畫面：`/data/misc/standby.png`、`standby_charge.png`、`standby_lowpower.png`、`poweroff.png`、`poweroff_nopower.png`。換圖可以參考 [molauncher](https://github.com/tbdavid2019/molauncher) 的做法。
 - 驅動還開放 `/sys/devices/platform/ebc-dev/pmic_vcom`（可寫）。**不要動它**：這是面板的驅動電壓，設錯可能傷害面板。
 - `com.cghs.stresstest`（工廠壓力測試）是 persistent，`pm disable-user` 擋不住。
+- 記憶體：開著 HyRead 再連續開 6 個 App（含瀏覽器），HyRead 都沒被關掉；可用記憶體維持 430 MB 以上（1.5 GB ZRAM，見 momobook-open 模組）。
+- KOReader（v2026.07.1 arm64）可以直接安裝使用，會自動偵測彩色螢幕；墨案設定表出廠就替它設了 DPI 300。
 - 系統不認「預設桌面」設定：同時有兩個 HOME App 時，system_server 會當機重啟（細節見 [LZ-cpu326/momobook-open#1](https://github.com/LZ-cpu326/momobook-open/issues/1)）。

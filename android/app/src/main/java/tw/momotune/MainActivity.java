@@ -1,0 +1,291 @@
+// SPDX-License-Identifier: Apache-2.0
+package tw.momotune;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** 電子紙友善的設定畫面：白底黑字、大按鈕、沒有動畫。 */
+public class MainActivity extends Activity {
+    private static final int PAGE = 8;
+    private Store store;
+    private LinearLayout root;
+    private List<ResolveInfo> apps;
+    private int page;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        store = new Store(this);
+        getWindow().setWindowAnimations(0);
+        render();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        render();
+    }
+
+    // ---------------------------------------------------------------- 畫面
+
+    private void render() {
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(Color.WHITE);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sv.setVerticalScrollBarEnabled(false);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int p = dp(20);
+        root.setPadding(p, p, p, p);
+        sv.addView(root);
+
+        title("momotune", 30);
+        note("momoBOOK 電子紙調校。設定會保留到下次修改，重開機也有效。");
+
+        section("全域刷新");
+        int g = Eink.getGlobalMode(this);
+        LinearLayout row = hrow();
+        row.addView(choice("清楚", g == 0 || g == 1 || g == -1, () -> global(0)));
+        row.addView(choice("快速", g == 2, () -> global(2)));
+        row.addView(choice("原廠", false, () -> global(null)));
+        root.addView(row);
+        note("清楚＝GC16（閱讀用）；快速＝DU（捲動、瀏覽，灰階較少）。有自己設定的 App 以 App 為準。切換 App 後生效。");
+
+        LinearLayout frow = hrow();
+        frow.addView(weighted(button("全螢幕刷新", Eink::fullRefresh)));
+        root.addView(frow);
+        note("彩色的飽和度、亮度、深度，請用原廠下拉選單的「彩色模式」磚調整；刷新與全域模式也可以用原廠的「刷新」「刷新模式」磚。");
+
+        section("每個 App");
+        note("點 App 設定刷新模式、字的大小（DPI）、每幾頁全刷一次。App 至少要打開過一次。");
+        appList();
+
+        section("還原");
+        root.addView(button("全部還原（全域、所有改過的 App）", this::resetAll));
+
+        section("說明");
+        note("上面的「全域刷新」需要用電腦授權一次（不授權也可以用原廠的「刷新模式」磚）：\nadb shell pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS");
+
+        setContentView(sv);
+    }
+
+    private void appList() {
+        if (apps == null) {
+            Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            PackageManager pm = getPackageManager();
+            apps = new ArrayList<>(pm.queryIntentActivities(i, 0));
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            apps.removeIf(r -> r.activityInfo.packageName.equals(getPackageName()) || !seen.add(r.activityInfo.packageName));
+            Collator col = Collator.getInstance(Locale.TAIWAN);
+            apps.sort((a, b2) -> col.compare(a.loadLabel(pm).toString(), b2.loadLabel(pm).toString()));
+        }
+        int pages = Math.max(1, (apps.size() + PAGE - 1) / PAGE);
+        page = Math.min(page, pages - 1);
+        PackageManager pm = getPackageManager();
+        java.util.Map<String, Integer> names = new java.util.HashMap<>();
+        for (ResolveInfo r : apps) names.merge(r.loadLabel(pm).toString(), 1, Integer::sum);
+        for (int k = page * PAGE; k < Math.min(apps.size(), (page + 1) * PAGE); k++) {
+            ResolveInfo r = apps.get(k);
+            String pkg = r.activityInfo.packageName;
+            Eink.Row row = Eink.read(this, pkg);
+            String desc = row == null ? "尚未開過" : (store.changed(pkg) ? row.describe() : "原廠");
+            if (desc.isEmpty()) desc = "原廠";
+            String label = r.loadLabel(pm).toString();
+            if (names.getOrDefault(label, 0) > 1) label = label + "（" + pkg + "）";
+            String shown = label;
+            Button btn = button(shown + "　—　" + desc, () -> appDialog(shown, pkg));
+            btn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            root.addView(btn);
+        }
+        LinearLayout nav = hrow();
+        nav.addView(weighted(button("◀ 上一頁", () -> { if (page > 0) { page--; render(); } })));
+        TextView t = text((page + 1) + " / " + pages, 18, false);
+        t.setGravity(Gravity.CENTER);
+        nav.addView(t, new LinearLayout.LayoutParams(0, dp(56), 1));
+        nav.addView(weighted(button("下一頁 ▶", () -> { if (page < pages - 1) { page++; render(); } })));
+        root.addView(nav);
+    }
+
+    // ---------------------------------------------------------------- 動作
+
+    private void global(Integer mode) {
+        if (!Eink.setGlobalMode(this, mode)) {
+            Toast.makeText(this, "需要先授權一次（見本頁最下面）", Toast.LENGTH_LONG).show();
+            return;
+        }
+        render();
+    }
+
+    private void appDialog(String label, String pkg) {
+        Eink.Row cur = Eink.read(this, pkg);
+        if (cur == null) {
+            Toast.makeText(this, "請先把「" + label + "」打開一次", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] items = {
+                "刷新：清楚（閱讀）", "刷新：快速（捲動、瀏覽）", "刷新：原廠",
+                "字小一點（DPI 270）", "字再小一點（DPI 240）", "字大一點（DPI 330）", "字的大小：原廠",
+                "每 5 頁全刷一次", "每 10 頁全刷一次", "全刷：原廠",
+                "還原這個 App"};
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+                .setTitle(label)
+                .setItems(items, (d, w) -> {
+                    store.remember(cur);
+                    Eink.Row r = Eink.read(this, pkg);
+                    if (r == null) return;
+                    switch (w) {
+                        case 0: r.refresh = 0; r.refreshOn = 1; break;
+                        case 1: r.refresh = 2; r.refreshOn = 1; break;
+                        case 2: refreshOriginal(r); break;
+                        case 3: r.dpi = 270; r.dpiOn = 1; break;
+                        case 4: r.dpi = 240; r.dpiOn = 1; break;
+                        case 5: r.dpi = 330; r.dpiOn = 1; break;
+                        case 6: dpiOriginal(r); break;
+                        case 7: r.freq = 5; r.refreshOn = 1; break;
+                        case 8: r.freq = 10; r.refreshOn = 1; break;
+                        case 9: r.freq = store.original(pkg).freq; break;
+                        case 10: r = store.original(pkg); store.forget(pkg); break;
+                    }
+                    boolean ok = Eink.write(this, r);
+                    if (w >= 3 && w <= 6 || w == 10) restart(pkg);
+                    Toast.makeText(this, ok ? "已設定，下次切到這個 App 時生效" : "寫入失敗", Toast.LENGTH_SHORT).show();
+                    render();
+                })
+                .show();
+    }
+
+    private void refreshOriginal(Eink.Row r) {
+        Eink.Row o = store.original(r.pkg);
+        r.refresh = o.refresh;
+        r.freq = o.freq;
+        r.refreshOn = o.refreshOn;
+    }
+
+    private void dpiOriginal(Eink.Row r) {
+        Eink.Row o = store.original(r.pkg);
+        r.dpi = o.dpi;
+        r.dpiOn = o.dpiOn;
+    }
+
+    /** DPI 只在 App 建立畫面時讀取，所以關掉它，下次打開就是新大小。 */
+    private void restart(String pkg) {
+        try {
+            android.app.ActivityManager am = getSystemService(android.app.ActivityManager.class);
+            am.killBackgroundProcesses(pkg);
+        } catch (Throwable ignored) {}
+    }
+
+    private void resetAll() {
+        Eink.setGlobalMode(this, null);
+        int n = 0;
+        for (String pkg : new ArrayList<>(store.allOriginals().keySet())) {
+            Eink.Row o = store.original(pkg);
+            if (o != null && Eink.write(this, o)) { store.forget(pkg); n++; }
+        }
+        Toast.makeText(this, "已還原，含 " + n + " 個 App", Toast.LENGTH_LONG).show();
+        render();
+    }
+
+    // ---------------------------------------------------------------- 元件
+
+    private Button choice(String s, boolean on, Runnable r) {
+        Button b = button(s, r);
+        if (on) {
+            b.setTextColor(Color.WHITE);
+            b.setBackground(box(Color.BLACK));
+        }
+        b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(56), 1));
+        return b;
+    }
+
+    private Button button(String s, Runnable r) {
+        Button b = new Button(this);
+        b.setAllCaps(false);
+        b.setText(s);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        b.setTextColor(Color.BLACK);
+        b.setBackground(box(Color.WHITE));
+        b.setStateListAnimator(null);
+        b.setOnClickListener(v -> r.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        b.setMinHeight(dp(56));
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private LinearLayout.LayoutParams fixed(int w) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(w), dp(56));
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        return lp;
+    }
+
+    private Button weighted(Button b) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private GradientDrawable box(int fill) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill);
+        d.setStroke(dp(2), Color.BLACK);
+        d.setCornerRadius(dp(10));
+        return d;
+    }
+
+    private LinearLayout hrow() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+
+    private void title(String s, int sp) { root.addView(text(s, sp, true)); }
+
+    private void section(String s) {
+        TextView t = text(s, 22, true);
+        t.setPadding(0, dp(24), 0, dp(6));
+        root.addView(t);
+    }
+
+    private void note(String s) {
+        TextView t = text(s, 15, false);
+        t.setPadding(0, dp(4), 0, dp(4));
+        root.addView(t);
+    }
+
+    private TextView text(String s, int sp, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextColor(Color.BLACK);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        return t;
+    }
+
+    private int dp(int v) {
+        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
+    }
+}
