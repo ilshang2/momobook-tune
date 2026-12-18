@@ -235,4 +235,4 @@ WebView 開發者工具的 `site-per-process` 是預設（沒開），所以多�
 | `com.android.localtransport`（6.4 MB） | 本機備份傳輸 |
 | `com.android.se`（6.5 MB） | 安全元件（沒有 NFC） |
 
-合計約 45 MB。輸入法（搜狗，45 MB）、懸浮球（17.5 MB，工程模式要用）不要停。停用用 `pm disable-user --user 0`，可以完整還原。
+合計約 45 MB。輸入法（搜狗，45 MB）、懸浮球（17.5 MB，工程模式要用）不要停。停用用 `pm disable-user --user 0`，可以完整還原（`pm enable <套件>`）。2026-12-19 在測試機上實際停用這 7 個：分兩批各觀察 1–2 分鐘、重開機，system_server 沒有重啟、沒有閃退，HyRead／讀墨／台灣雲端書庫／iLib／momotune 都能正常開啟。備份功能原廠就是關的（`bmgr enabled` → disabled），所以停用 `localtransport` 沒有影響。
