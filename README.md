@@ -18,7 +18,7 @@ momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒�
 
 ## 重點發現
 
-- 翻頁慢的一大原因是 GPU：彩色轉換（RKCFA）在 GPU 上跑，但 GPU 調速器升頻太慢。把 GPU 最低頻率設成 400 MHz，翻頁快約 22%（需 root，見 `docs/FINDINGS.md` 第 8 節）
+- **翻頁加速快 31%**：翻頁時 GPU 要合成畫面再做彩色轉換（RKCFA），CPU 也要排版，但調速器來不及升頻。把 CPU 最低頻率拉到 1104 MHz、GPU 拉到 600 MHz——這兩個頻率仍在最低電壓檔，不用升壓——翻頁開始刷新從 383 降到 263 ms。`momotune.sh fast on`（需 root，見 `docs/FINDINGS.md` 第 8 節）
 - CPU、I/O、記憶體匯流排的調校都沒有用（實測差異在 1% 內）
 - 原廠藏了每個 App 各自的刷新／DPI／殘影設定，以及自動調光，momotune 把它們打開
 
@@ -54,6 +54,7 @@ adb shell sh /data/local/tmp/momotune.sh help
 | `color saturation\|luminance\|depth <0-100>` | 彩色參數（原廠 80／60／70；原廠「彩色模式」磚也能調） |
 | `color default` | 彩色參數還原 |
 | `full` | 全螢幕刷新一次 |
+| `fast on\|off` | 翻頁加速（需 root）：CPU／GPU 最低頻率拉到同電壓上限，開機自動套用 |
 | `light auto on\|off` | 原廠隱藏的自動調光＋自動色溫（重開機後生效） |
 | `reset` | 還原 momotune 改過的所有設定 |
 

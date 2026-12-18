@@ -150,14 +150,50 @@ GPU 調速器 `simple_ondemand` 每 100 ms 才取樣一次，RKCFA 一次只跑�
 | min_freq 600 MHz | 27 ms | 303 ms | 753 ms |
 | governor performance（800 MHz） | 27 ms | 298 ms | 748 ms |
 
-結論：**`min_freq` 設成 400 MHz 就能拿到幾乎全部的效果，翻頁快約 22%**。GPU 電源策略是 `coarse_demand`（閒置會斷電），額外耗電應該有限，但還沒量測（量電流需要拔掉 USB）。需要 root，重開機會恢復；要永久套用可以放進 Magisk 的 `service.d` 腳本：
+GPU 在翻頁時要做兩件事：`dumpsys SurfaceFlinger` 顯示 App 圖層是 **CLIENT** 合成（SurfaceFlinger 用 GPU 把畫面合成到 framebuffer，HWC 是透過 HWC2On1Adapter 接的 1.4 版），接著 RKCFA 再用 GPU 做彩色轉換。兩段都被 100 MHz 的低頻拖慢。
 
-```sh
-echo 400000000 > /sys/class/devfreq/fde60000.gpu/min_freq
-```
+以手指離開螢幕為起點的時間軸（`dumpsys SurfaceFlinger --latency` 對照 HWC log）：KOReader 排版約 150 ms → SurfaceFlinger 收下到 HWC 開始約 57 ms（GPU 合成）→ 畫面內容分析約 25 ms → RKCFA 約 80 ms → 面板刷新。
+
+### CPU 也有影響（跟冷啟動不同）
+
+翻頁是很短的突發負載，CPU 調速器（interactive，`go_hispeed_load` 99、`hispeed_freq` 1008 MHz）來不及升頻。在 GPU 已加速的前提下：
+
+| 設定 | 觸控→開始刷新 | 觸控→刷新完成 |
+|---|---|---|
+| 原廠 | 381–389 ms | 832–841 ms |
+| GPU 最低 400 MHz | 306 ms | 757 ms |
+| GPU 400＋CPU 全速 | 258 ms | 712 ms |
+| GPU 400＋記憶體匯流排全速 | 307 ms | 757 ms（沒幫助） |
+| GPU 400＋`go_hispeed_load` 60／`hispeed_freq` 1.416–1.8 GHz | 287–292 ms | ~745 ms |
+| GPU 400＋觸控事件觸發 `boostpulse`（常駐 getevent） | 295 ms | 744 ms |
+| GPU 400＋CPU 最低 816 MHz | 280 ms | 730 ms |
+| **CPU 最低 1104 MHz＋GPU 最低 600 MHz** | **263 ms** | **715 ms** |
+| 全部全速（CPU、GPU、記憶體匯流排） | 242 ms | 694 ms |
+
+關鍵在**觸控前 CPU 停在哪個頻率**，事後再升頻（boostpulse）來不及。
+
+### 不用升壓的頻率上限
+
+device tree 的 OPP 表（`/proc/device-tree/cpu0-opp-table`、`opp-table2`）：
+
+| | 825 mV（最低電壓）| 更高電壓 |
+|---|---|---|
+| CPU | 216、312、408、600、816、**1104** MHz | 1416（925 mV）、1608（1000 mV）、1800（1050 mV） |
+| GPU | 100、150、200、300、400、**600** MHz | 700（900 mV）、800（950 mV） |
+
+CPU 1104 MHz、GPU 600 MHz 跟最低頻同一個電壓，所以把**最低頻率**拉到這裡不用升壓。閒置時核心仍會進 WFI／GPU 會斷電（`coarse_demand`），額外耗電應該很小；忙的時候反而更快做完回到閒置。實測翻頁開始刷新**快 31%**（383 → 263 ms），和全速幾乎一樣。耗電還沒量測（要拔掉 USB）。
+
+`momotune.sh fast on`（需 root）會寫入 `/data/adb/service.d/momotune-fast.sh`，開機自動套用；`fast off` 刪除並還原原廠值。
 
 其他試過但沒有用的：
 - `sys.eink.waiting.time`：只會在刷新後多等（500 → 完成延到 1365 ms），不會變快，維持未設定
 - `persist.sys.refresh_skip_count` 0 和原廠 2：差異在誤差內
 - 讓 KOReader 用快速模式（DU）：開始刷新反而慢約 100 ms
+- `sys.hwc.fps`（10／60）：沒有影響
 - RKCFA 警告寬度 1264 不是 64 的倍數，所以無法零複製；但這部分只花 ~7 ms，改不了也不值得
+
+## 9. 背景小問題
+
+- **HyRead 與台灣雲端書庫在前景或背景時，每秒都嘗試連線相機服務**（log `CameraManagerGlobal: Connecting to camera service` → `Camera service is unavailable`，20 秒各 46 次）。momo 韌體拿掉了 `cameraserver`，兩個 App 的排程執行緒（`pool-1-thread-1`）就一直重試。它不會阻止系統深度休眠，但螢幕亮著時會多喚醒 CPU。沒有好的修法，只能讓 App 不用時被關掉。
+- **Aurora 匿名帳號只拿得到英文語言包**：HyRead、台灣雲端書庫的中文字串在 `config.zh` 分割包裡，但 Aurora 的匿名共用帳號登記的語言清單沒有中文，裝起來介面是英文；偽裝成別的裝置會得到「Server busy」。可以從裝了正版的手機抓 `split_config.zh.apk`，用 `pm install-create -p <套件>` 補裝（簽章必須相同才裝得上）。
+- **HyRead「MY」頁偶發閃退**：WebView（Cromite 153）的繪圖程序以 SIGTRAP 結束，HyRead 跟著閃退；重開 HyRead 通常就好。

@@ -70,6 +70,7 @@ cmd_status() {
   case "$m" in 2) mt="快速（DU）";; 0|1) mt="清楚（GC16）";; *) mt="原廠預設（清楚）";; esac
   echo "全域刷新：$mt  [moan_eink_mode=$m]"
   echo "彩色：飽和度 $(getprop persist.sys.mogu.color_saturation)  亮度 $(getprop persist.sys.mogu.color_luminance)  深度 $(getprop persist.sys.mogu.color_depth)"
+  echo "翻頁加速：$( [ -f /data/adb/service.d/momotune-fast.sh ] && echo 開 || echo 關 )"
   echo "自動調光：$( [ "$(settings get global mogu_auto_light_status)" = 1 ] && echo 開 || echo 關 )"
   echo "momotune 調過的 App："
   if [ -s $STATE ]; then
@@ -154,6 +155,34 @@ cmd_light() {
   esac
 }
 
+FAST=/data/adb/service.d/momotune-fast.sh
+CPU=/sys/devices/system/cpu/cpufreq/policy0
+GPU=/sys/class/devfreq/fde60000.gpu
+cmd_fast() {
+  [ "$(id -u)" = 0 ] || die "翻頁加速需要 root：請用 su -c 執行"
+  case "$1" in
+    on)
+      mkdir -p /data/adb/service.d
+      cat > $FAST <<'EOS'
+#!/system/bin/sh
+# momotune 翻頁加速：CPU 最低 1104 MHz、GPU 最低 600 MHz。
+# 這兩個頻率仍在最低電壓（825 mV）檔，不升壓；翻頁時不必等調速器升頻。
+while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 5; done
+echo 1104000 > /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
+echo 600000000 > /sys/class/devfreq/fde60000.gpu/min_freq
+EOS
+      chmod 755 $FAST
+      sh $FAST
+      echo "已開啟翻頁加速（開機自動套用）：CPU≥$(($(cat $CPU/scaling_min_freq)/1000)) MHz、GPU≥$(($(cat $GPU/min_freq)/1000000)) MHz。" ;;
+    off)
+      rm -f $FAST
+      echo 216000 > $CPU/scaling_min_freq
+      echo 100000000 > $GPU/min_freq
+      echo "已關閉翻頁加速，CPU／GPU 最低頻率回到原廠值。" ;;
+    *) die "用法：fast on|off" ;;
+  esac
+}
+
 cmd_full() {
   eink_set sys.eink.one_full_mode_timeline "$(( $(date +%s) % 100000 ))"
   echo "已要求全螢幕刷新一次"
@@ -190,6 +219,7 @@ momotune $VERSION — momoBOOK 電子紙調校（不需要 root）
   color saturation|luminance|depth <0-100>   彩色參數（原廠 80／60／70）
   color default                       彩色參數還原
   full                                全螢幕刷新一次（清殘影）
+  fast on|off                         翻頁加速（需 root）：CPU／GPU 最低頻率拉到同電壓上限，翻頁快約 30%
   light auto on|off                   原廠隱藏的自動調光＋自動色溫（依光感測器；重開機後生效）
   reset                               還原 momotune 改過的所有設定
 
@@ -205,6 +235,7 @@ case "$c" in
   color) cmd_color "$@" ;;
   full) cmd_full ;;
   light) cmd_light "$@" ;;
+  fast) cmd_fast "$@" ;;
   reset) cmd_reset ;;
   ""|help|-h|--help) cmd_help ;;
   *) die "不認得的指令 $c（用 help 看說明）" ;;
