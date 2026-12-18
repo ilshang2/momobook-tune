@@ -19,6 +19,7 @@ momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒�
 ## 重點發現
 
 - **翻頁加速快 31%**：翻頁時 GPU 要合成畫面再做彩色轉換（RKCFA），CPU 也要排版，但調速器來不及升頻。把 CPU 最低頻率拉到 1104 MHz、GPU 拉到 600 MHz——這兩個頻率仍在最低電壓檔，不用升壓——翻頁開始刷新從 383 降到 263 ms。`momotune.sh fast on`（需 root，見 `docs/FINDINGS.md` 第 8 節）
+- **Home Assistant 整合**：閱讀器每 5 分鐘把電量、螢幕、目前 App、Wi-Fi 訊號送進 HA；不用裝 App、HTTPS 憑證釘選、權杖只存在閱讀器（需 root，見 `ha/README.md`）
 - **彩色對比**：Rockchip 彩色處理藏有對比參數 `persist.vendor.rkcfa.contgain`（原廠 64、原廠設定畫面沒有），盲測選 80。`momotune.sh contrast 96`（需 root，見第 12 節）
 - CPU、I/O、記憶體匯流排的調校都沒有用（實測差異在 1% 內）
 - 原廠藏了每個 App 各自的刷新／DPI／殘影設定，以及自動調光，momotune 把它們打開
