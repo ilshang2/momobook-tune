@@ -13,7 +13,7 @@ momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒�
 
 原廠已經有的功能不重做：下拉選單的「刷新」（全螢幕刷新）、「刷新模式」（全域快速／清楚）、「彩色模式」（飽和度、亮度、深度、對比）。完整調查與實測數據見 [docs/FINDINGS.md](docs/FINDINGS.md)。
 
-> English: a no-root tuning script for the momoBOOK colour e-reader (Moaan-made, RK3566, Kaleido panel). Per-app refresh (GC16/DU), per-app DPI, per-app full-refresh interval, colour saturation/luminance/depth. Findings on how the colour HWC differs from the InkPalm are in docs/FINDINGS.md.
+> English: a no-root app and adb script for the momoBOOK colour e-reader (Moaan firmware, RK3566, colour e-paper). It exposes Moaan's hidden per-app e-ink settings: refresh (GC16/DU), DPI and full-refresh interval, with exact restore. docs/FINDINGS.md covers how the colour HWC differs from the InkPalm (sys.eink.mode is overridden; only GC16 and DU are reachable; refresh_type 4 freezes the panel).
 
 ## 需要什麼
 
@@ -28,7 +28,7 @@ momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒�
 2. 打開 momotune，點要調整的 App，選刷新、字的大小或全刷間隔
 3. 選用：要在 App 裡切全域模式，用電腦授權一次 `adb shell pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS`（也可以直接用原廠的「刷新模式」磚）
 
-App 只要求一個額外權限（結束背景 App，讓 DPI 下次開啟時生效），不連網路。
+App 不連網路。權限只有：結束背景 App（讓新 DPI 在下次開啟時生效），以及選用的 `WRITE_SECURE_SETTINGS`（全域模式，要用 adb 授權）。
 
 ## 腳本（adb）
 
