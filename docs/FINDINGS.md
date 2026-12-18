@@ -252,7 +252,7 @@ WebView 開發者工具的 `site-per-process` 是預設（沒開），所以多�
 
 | 屬性 | 預設 | 結果 |
 |---|---|---|
-| `persist.vendor.rkcfa.contgain` | 64 | **對比**，每格生效、重開機保留。80 比原廠好，**96 最好**，112 太硬。原廠「彩色模式」磚沒有這一項 |
+| `persist.vendor.rkcfa.contgain` | 64 | **對比**，每格生效、重開機保留。第一輪依序看數字：80 比原廠好、96 更好、112 太硬；**第二輪盲測（64／80／96 以 A／B／C 亂序呈現）選了 80**。建議值 80，可依個人喜好在 64–96 之間調。原廠「彩色模式」磚沒有這一項 |
 | `persist.vendor.rkcfa.dither` | 0 | 誤差擴散（Floyd–Steinberg 7/5/3/1）輸出；log 會顯示 `bDitherOutput: ON`，但肉眼看不出差別 |
 | `persist.vendor.rkcfa.decolor` | 0 | ⚠️ **設成 1 會把整個畫面變黑白**（延遲幾格才生效）。不要用 |
 | `persist.vendor.rkcfa.type` | 0 | 演算法：0 DefaultType、1 Regal（未測） |

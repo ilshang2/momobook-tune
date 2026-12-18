@@ -197,7 +197,7 @@ cmd_contrast() {
   [ "$(id -u)" = 0 ] || die "對比需要 root：請用 su -c 執行"
   case "$1" in
     default) resetprop -p --delete persist.vendor.rkcfa.contgain; echo "對比已還原原廠（64）" ;;
-    *) { isnum "$1" && [ "$1" -ge 32 ] && [ "$1" -le 128 ]; } || die "用法：contrast <32-128>|default（原廠 64，作者實測 96 最好）"
+    *) { isnum "$1" && [ "$1" -ge 32 ] && [ "$1" -le 128 ]; } || die "用法：contrast <32-128>|default（原廠 64，盲測 80 最好）"
        setprop persist.vendor.rkcfa.contgain "$1"; echo "對比已設為 $1（下一次畫面更新就套用，重開機保留）" ;;
   esac
 }
@@ -233,7 +233,7 @@ momotune $VERSION — momoBOOK 電子紙調校（不需要 root）
   color saturation|luminance|depth <0-100>   彩色參數（原廠 80／60／70）
   color default                       彩色參數還原
   full                                全螢幕刷新一次（清殘影）
-  contrast <32-128>|default           彩色對比（需 root）：原廠 64，實測 96 文字較黑、畫面較銳利
+  contrast <32-128>|default           彩色對比（需 root）：原廠 64，盲測 80 最好
   fast on|off                         翻頁加速（需 root）：CPU／GPU 最低頻率拉到同電壓上限，翻頁快約 30%
   light auto on|off                   原廠隱藏的自動調光＋自動色溫（依光感測器；重開機後生效）
   reset                               還原 momotune 改過的所有設定

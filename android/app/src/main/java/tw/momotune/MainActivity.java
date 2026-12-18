@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         crow.addView(choice("80", ct == 80, () -> contrast(80)));
         crow.addView(choice("96", ct == 96, () -> contrast(96)));
         root.addView(crow);
-        note("Rockchip 彩色處理的對比（原廠的「彩色模式」磚沒有這一項）。調高文字更黑、畫面更銳利；作者實測 96 最好，112 就太硬。立即生效，重開機保留。");
+        note("Rockchip 彩色處理的對比（原廠的「彩色模式」磚沒有這一項）。調高文字更黑、畫面更銳利；盲測時 80 最好（看得到數字時會覺得 96 更好），112 就太硬。立即生效，重開機保留。");
 
         section("每個 App");
         note("點 App 設定刷新模式、字的大小（DPI）、每幾頁全刷一次。App 至少要打開過一次。");
