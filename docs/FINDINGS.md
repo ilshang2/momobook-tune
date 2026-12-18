@@ -245,3 +245,34 @@ WebView 開發者工具的 `site-per-process` 是預設（沒開），所以多�
 | `com.android.se`（6.5 MB） | 安全元件（沒有 NFC） |
 
 合計約 45 MB。輸入法（搜狗，45 MB）、懸浮球（17.5 MB，工程模式要用）不要停。停用用 `pm disable-user --user 0`，可以完整還原（`pm enable <套件>`）。2026-12-19 在測試機上實際停用這 7 個：分兩批各觀察 1–2 分鐘、重開機，system_server 沒有重啟、沒有閃退，HyRead／讀墨／台灣雲端書庫／iLib／momotune 都能正常開啟。備份功能原廠就是關的（`bmgr enabled` → disabled），所以停用 `localtransport` 沒有影響。
+
+## 12. Rockchip CFA 彩色處理的隱藏參數（2026-12-19）
+
+`/vendor/lib64/librkcfa.so` 每一格都會讀 `persist.vendor.rkcfa.*`（log 前綴 `RKCFA`）。原廠全部沒設定，用內建預設。實測（由使用者看實機面板評分）：
+
+| 屬性 | 預設 | 結果 |
+|---|---|---|
+| `persist.vendor.rkcfa.contgain` | 64 | **對比**，每格生效、重開機保留。80 比原廠好，**96 最好**，112 太硬。原廠「彩色模式」磚沒有這一項 |
+| `persist.vendor.rkcfa.dither` | 0 | 誤差擴散（Floyd–Steinberg 7/5/3/1）輸出；log 會顯示 `bDitherOutput: ON`，但肉眼看不出差別 |
+| `persist.vendor.rkcfa.decolor` | 0 | ⚠️ **設成 1 會把整個畫面變黑白**（延遲幾格才生效）。不要用 |
+| `persist.vendor.rkcfa.type` | 0 | 演算法：0 DefaultType、1 Regal（未測） |
+| 其他 | | `satugain`／`lumagain`／`colordep`（被 momo 的滑桿 `bSlideControl` 蓋過）、`rgain`／`ggain`／`bgain`、`method`、`forcecpu`、`loglevel`、`roi`、`watermark` |
+
+`sys.eink.graydither.enable`（HWC 的灰階抖色）對彩色路徑沒有作用。
+
+寫入要 root：eink 服務是 system_server，SELinux 擋它寫 `vendor_default_prop`（`avc: denied { set } for property=persist.vendor.rkcfa.contgain`）。momotune 0.3.0 起有「彩色對比」設定（App 按鈕與 `su -c sh momotune.sh contrast 96`）。
+
+**刷新模式目視比較**：使用者在台灣雲端書庫捲動、點書比較後，選了原廠的「清楚」（GC16）當平常設定；「快速」（DU）的顏色和灰階損失太多。
+
+## 13. 開機後 CPU 最低頻率被改回原廠
+
+`/vendor/etc/init/hw/init.rk30board.rc` 有 `on property:sys.boot_completed=1` → `write .../scaling_min_freq 0`。開機腳本如果一看到 `boot_completed` 就寫入，會跟它搶先後，有時被蓋回 216 MHz（GPU 不受影響）。0.3.0 起腳本在 `boot_completed` 之後再等 15 秒；連續重開兩次都正確套用。0.2.0 寫入的腳本請用 App 或 `momotune.sh fast on` 重寫一次。
+
+## 14. root App 授權（Magisk 不跳視窗）
+
+這台的 Magisk 31.1，打開過 Magisk App 後，一般 App 要求 root 仍然直接被拒（`su: request rejected`），不會跳出授權視窗，設定裡也沒有「自動回應」選項。經使用者同意，可以用 root shell 直接把 App 加進授權表：
+
+```sh
+su -c "magisk --sqlite \"INSERT OR REPLACE INTO policies (uid,policy,until,logging,notification) VALUES(<App 的 uid>,2,0,1,1)\""
+# uid：adb shell dumpsys package tw.momotune | grep userId
+```

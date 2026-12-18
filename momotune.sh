@@ -3,7 +3,7 @@
 # 在電腦上：adb push momotune.sh /data/local/tmp/ && adb shell sh /data/local/tmp/momotune.sh help
 # SPDX-License-Identifier: Apache-2.0
 
-VERSION=0.2.0
+VERSION=0.3.0
 U=content://com.android.systemui.eink/einksettings
 BACKUP=/data/local/tmp/momotune-backup.txt
 STATE=/data/local/tmp/momotune-apps.txt   # 每個動過的 App 第一次修改前的原始值
@@ -69,7 +69,7 @@ cmd_status() {
   m=$(settings get global moan_eink_mode)
   case "$m" in 2) mt="快速（DU）";; 0|1) mt="清楚（GC16）";; *) mt="原廠預設（清楚）";; esac
   echo "全域刷新：$mt  [moan_eink_mode=$m]"
-  echo "彩色：飽和度 $(getprop persist.sys.mogu.color_saturation)  亮度 $(getprop persist.sys.mogu.color_luminance)  深度 $(getprop persist.sys.mogu.color_depth)"
+  echo "彩色：飽和度 $(getprop persist.sys.mogu.color_saturation)  亮度 $(getprop persist.sys.mogu.color_luminance)  深度 $(getprop persist.sys.mogu.color_depth)  對比 $(c=$(getprop persist.vendor.rkcfa.contgain); echo ${c:-64（原廠）})"
   echo "翻頁加速：$( [ -f /data/adb/service.d/momotune-fast.sh ] && echo 開 || echo 關 )"
   echo "自動調光：$( [ "$(settings get global mogu_auto_light_status)" = 1 ] && echo 開 || echo 關 )"
   echo "momotune 調過的 App："
@@ -168,6 +168,8 @@ cmd_fast() {
 # momotune 翻頁加速：CPU 最低 1104 MHz、GPU 最低 600 MHz。
 # 這兩個頻率仍在最低電壓（825 mV）檔，不升壓；翻頁時不必等調速器升頻。
 while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 5; done
+# 原廠 init.rk30board.rc 在 boot_completed 時會把 scaling_min_freq 寫回 0，等它寫完再套用
+sleep 15
 echo 1104000 > /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
 echo 600000000 > /sys/class/devfreq/fde60000.gpu/min_freq
 EOS
@@ -186,6 +188,18 @@ EOS
 cmd_full() {
   eink_set sys.eink.one_full_mode_timeline "$(( $(date +%s) % 100000 ))"
   echo "已要求全螢幕刷新一次"
+}
+
+# 彩色對比：Rockchip CFA 的 persist.vendor.rkcfa.contgain（原廠 64），每一格都重新讀取。
+# SELinux 不讓 eink 服務（system_server）寫 vendor 屬性，所以要 root。
+# 注意：不要碰 persist.vendor.rkcfa.decolor，設成 1 會把整個畫面變成黑白。
+cmd_contrast() {
+  [ "$(id -u)" = 0 ] || die "對比需要 root：請用 su -c 執行"
+  case "$1" in
+    default) resetprop -p --delete persist.vendor.rkcfa.contgain; echo "對比已還原原廠（64）" ;;
+    *) { isnum "$1" && [ "$1" -ge 32 ] && [ "$1" -le 128 ]; } || die "用法：contrast <32-128>|default（原廠 64，作者實測 96 最好）"
+       setprop persist.vendor.rkcfa.contgain "$1"; echo "對比已設為 $1（下一次畫面更新就套用，重開機保留）" ;;
+  esac
 }
 
 cmd_reset() {
@@ -219,6 +233,7 @@ momotune $VERSION — momoBOOK 電子紙調校（不需要 root）
   color saturation|luminance|depth <0-100>   彩色參數（原廠 80／60／70）
   color default                       彩色參數還原
   full                                全螢幕刷新一次（清殘影）
+  contrast <32-128>|default           彩色對比（需 root）：原廠 64，實測 96 文字較黑、畫面較銳利
   fast on|off                         翻頁加速（需 root）：CPU／GPU 最低頻率拉到同電壓上限，翻頁快約 30%
   light auto on|off                   原廠隱藏的自動調光＋自動色溫（依光感測器；重開機後生效）
   reset                               還原 momotune 改過的所有設定
@@ -236,6 +251,7 @@ case "$c" in
   full) cmd_full ;;
   light) cmd_light "$@" ;;
   fast) cmd_fast "$@" ;;
+  contrast) cmd_contrast "$@" ;;
   reset) cmd_reset ;;
   ""|help|-h|--help) cmd_help ;;
   *) die "不認得的指令 $c（用 help 看說明）" ;;

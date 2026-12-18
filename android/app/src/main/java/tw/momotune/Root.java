@@ -20,6 +20,8 @@ final class Root {
                 ? "mkdir -p /data/adb/service.d && printf '%s\\n' '#!/system/bin/sh'"
                   + " '# momotune 翻頁加速：CPU 最低 1104 MHz、GPU 最低 600 MHz（仍在 825 mV，不升壓）'"
                   + " 'while [ \"$(getprop sys.boot_completed)\" != 1 ]; do sleep 5; done'"
+                  + " '# 原廠 init.rk30board.rc 在 boot_completed 時會把 scaling_min_freq 寫回 0，等它寫完再套用'"
+                  + " 'sleep 15'"
                   + " 'echo 1104000 > " + CPU + "'"
                   + " 'echo 600000000 > " + GPU + "' > " + FAST
                   + " && chmod 755 " + FAST
@@ -27,6 +29,26 @@ final class Root {
                 : "rm -f " + FAST + " && echo 216000 > " + CPU + " && echo 100000000 > " + GPU;
         boolean ok = su(cmd);
         if (ok) c.getSharedPreferences("root", Context.MODE_PRIVATE).edit().putBoolean("fast", on).apply();
+        return ok;
+    }
+
+    /** 目前的彩色對比（App 記住的值；原廠 64）。 */
+    static int contrast(Context c) {
+        return c.getSharedPreferences("root", Context.MODE_PRIVATE).getInt("contrast", 64);
+    }
+
+    /**
+     * Rockchip CFA 的對比 persist.vendor.rkcfa.contgain，每一格都重新讀取、重開機保留。
+     * 64 = 刪除屬性回到原廠。SELinux 不讓 system_server 寫 vendor 屬性，所以要 root。
+     * 不要碰 persist.vendor.rkcfa.decolor：設成 1 會把畫面變成黑白。
+     */
+    static boolean setContrast(Context c, int v) {
+        if (v < 32 || v > 128) return false;
+        String cmd = v == 64
+                ? "resetprop -p --delete persist.vendor.rkcfa.contgain"
+                : "setprop persist.vendor.rkcfa.contgain " + v;
+        boolean ok = su(cmd);
+        if (ok) c.getSharedPreferences("root", Context.MODE_PRIVATE).edit().putInt("contrast", v).apply();
         return ok;
     }
 
