@@ -3,7 +3,7 @@
 # 在電腦上：adb push momotune.sh /data/local/tmp/ && adb shell sh /data/local/tmp/momotune.sh help
 # SPDX-License-Identifier: Apache-2.0
 
-VERSION=0.1.0
+VERSION=0.2.0
 U=content://com.android.systemui.eink/einksettings
 BACKUP=/data/local/tmp/momotune-backup.txt
 STATE=/data/local/tmp/momotune-apps.txt   # 每個動過的 App 第一次修改前的原始值
