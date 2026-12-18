@@ -85,3 +85,22 @@ hardware composer 每一格都重新讀取（log：`ReassessmentEpdMode depth = 
 - 記憶體：開著 HyRead 再連續開 6 個 App（含瀏覽器），HyRead 都沒被關掉；可用記憶體維持 430 MB 以上（1.5 GB ZRAM，見 momobook-open 模組）。
 - KOReader（v2026.07.1 arm64）可以直接安裝使用，會自動偵測彩色螢幕；墨案設定表出廠就替它設了 DPI 300。
 - 系統不認「預設桌面」設定：同時有兩個 HOME App 時，system_server 會當機重啟（細節見 [LZ-cpu326/momobook-open#1](https://github.com/LZ-cpu326/momobook-open/issues/1)）。
+
+## 6. 其他硬體
+
+| 項目 | 觀察 |
+|---|---|
+| 前光 | 冷光／暖光兩組 LED（`aw99703`、`aw99703_sec`，0–2047）。`/proc/aw99703{,_sec}/led_brightness` 寫入立即生效；檔案權限 777，但 SELinux 只允許 shell，一般 App 寫不進去（以 `run-as` 驗證）。`Settings.Global mogu_cold_led_value`／`mogu_warm_led_value` 只是 SystemUI 滑桿的記錄，改它不會帶動前光 |
+| 自動調光 | SystemUI 有 `moan.light.AutoLightControl`、`AutoLightProcess`（依光感測器）與 `mogu_auto_light_status`／`mogu_auto_warm_status`，原廠設定裡沒有入口。直接寫入這兩個設定 15 秒內沒有反應，可能要 SystemUI 重啟或介面觸發，**未驗證** |
+| 按鍵 | 音量鍵（`gpio-keys`）、霍爾感測器（保護套，`hall wake key`）、觸控手勢喚醒鍵（`fts_ts`） |
+| 感測器 | 光感測器、距離感測器、重力感測器 |
+| 電池 | 設計容量 2270 mAh |
+
+### 音量鍵翻頁（各 App 內建支援）
+
+| App | 支援 |
+|---|---|
+| HyRead | ✅ 設定「Use the volume keys to turn pages」 |
+| KOReader | ✅ 原生支援 |
+| 讀墨 | 程式內有 `volume_key`，設定畫面未找到對應選項，待實機確認 |
+| iLib、台灣雲端書庫 | ❌ 未發現 |
