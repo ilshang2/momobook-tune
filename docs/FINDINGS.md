@@ -126,3 +126,38 @@ hardware composer 每一格都重新讀取（log：`ReassessmentEpdMode depth = 
 - App 啟動時間主要花在 App 自己的初始化。simpleperf 取樣 HyRead 冷啟動：核心 34%、ART 11%、HyRead 排版引擎 `libhywebcore.so` 6%、hardware composer 7%。
 - **電子紙驅動吃 CPU**：Rockchip EBC 的 direct mode 由 CPU 逐格計算波形（核心函式 `direct_mode_data_change*` 佔核心時間約 8%）。DU 模式畫面更新次數更多，所以開 App 反而比較慢；閱讀與開 App 都以原廠 GC16 最好。
 - 真正有效的是：把閱讀 App 完整編譯（`speed`），以及讓 App 留在記憶體（1.5 GB ZRAM，壓縮率約 3.4 倍）。
+
+## 8. 翻頁延遲：時間花在哪、GPU 是關鍵
+
+量測方法：直接把觸控事件寫進 `/dev/input/event2`（`input tap` 指令本身就要約 1 秒，不能拿來量），以 10 ms 間隔輪詢 `ebc_state`，在 KOReader 文字書連續翻 10 頁取平均。
+
+一次翻頁（清楚模式 GC16）：
+
+| 階段 | 時間 |
+|---|---|
+| 觸控 → hardware composer 收到新畫面（輸入、App 排版、SurfaceFlinger） | ~262 ms |
+| RKCFA 彩色濾光片轉換（Mali-G52 上的 OpenCL，log tag `RKCFA`） | ~80 ms |
+| 送進 EBC 驅動 → 面板開始刷新 | ~1 ms |
+| 面板 GC16 刷新 | ~450 ms |
+
+GPU 調速器 `simple_ondemand` 每 100 ms 才取樣一次，RKCFA 一次只跑約 70 ms，大多在 100 MHz 就跑完了：
+
+| GPU 設定（`/sys/class/devfreq/fde60000.gpu`） | RKCFA | 觸控→開始刷新 | 觸控→刷新完成 |
+|---|---|---|---|
+| 原廠（ondemand、polling 100、min 100 MHz） | 81 ms | 389 ms | 841 ms |
+| polling_interval 20 ms | 45 ms | 349 ms | 798 ms |
+| **min_freq 400 MHz** | 33 ms | **303 ms** | **753 ms** |
+| min_freq 600 MHz | 27 ms | 303 ms | 753 ms |
+| governor performance（800 MHz） | 27 ms | 298 ms | 748 ms |
+
+結論：**`min_freq` 設成 400 MHz 就能拿到幾乎全部的效果，翻頁快約 22%**。GPU 電源策略是 `coarse_demand`（閒置會斷電），額外耗電應該有限，但還沒量測（量電流需要拔掉 USB）。需要 root，重開機會恢復；要永久套用可以放進 Magisk 的 `service.d` 腳本：
+
+```sh
+echo 400000000 > /sys/class/devfreq/fde60000.gpu/min_freq
+```
+
+其他試過但沒有用的：
+- `sys.eink.waiting.time`：只會在刷新後多等（500 → 完成延到 1365 ms），不會變快，維持未設定
+- `persist.sys.refresh_skip_count` 0 和原廠 2：差異在誤差內
+- 讓 KOReader 用快速模式（DU）：開始刷新反而慢約 100 ms
+- RKCFA 警告寬度 1264 不是 64 的倍數，所以無法零複製；但這部分只花 ~7 ms，改不了也不值得
