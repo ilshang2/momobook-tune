@@ -1,0 +1,26 @@
+baseline: v3[ 4472 4373 4481 ] v2[ 3090 3109 3105 ] voler[ 2526 2276 2366 ] launcher[ 492 431 478 ]  平均=2599ms
+above_hispeed_delay=20000
+boost=0
+boostpulse=
+boostpulse_duration=40000
+go_hispeed_load=99
+hispeed_freq=1008000
+io_is_busy=0
+min_sample_time=40000
+target_loads=65
+timer_rate=20000
+timer_slack=80000
+dmc_ondemand userspace powersave performance simple_ondemand
+dmc_ondemand userspace powersave performance simple_ondemand
+CPU全速(上限參考): v3[ 4381 4341 4384 ] v2[ 3140 3036 3144 ] voler[ 2316 2304 2378 ] launcher[ 449 485 558 ]  平均=2576ms
+io_is_busy=1: v3[ 4328 4334 4391 ] v2[ 3154 3082 3046 ] voler[ 2404 2386 2383 ] launcher[ 485 490 491 ]  平均=2581ms
+hispeed85/1416: v3[ 4341 4364 4399 ] v2[ 3109 3086 3085 ] voler[ 2354 2353 2361 ] launcher[ 556 481 467 ]  平均=2579ms
+readahead512: v3[ 4524 4578 4460 ] v2[ 3244 3079 3120 ] voler[ 2258 2205 2323 ] launcher[ 697 489 478 ]  平均=2621ms
+記憶體匯流排全速: v3[ 4359 4338 4422 ] v2[ 3137 3076 3113 ] voler[ 2434 2274 2352 ] launcher[ 495 519 460 ]  平均=2581ms
+restored: gov=interactive hs=99/1008000 io=0 ra=128 dmc=dmc_ondemand
+Wi-Fi關閉: v3[ 4378 4313 4312 ] v2[ 3099 3056 3045 ] voler[ 2714 2587 2644 ] launcher[ 456 619 470 ]  平均=2641ms
+wifi: Wifi is enabled
+全域快速模式DU: v3[ 5172 5101 4958 ] v2[ 3279 3210 3165 ] voler[ 2495 2464 2462 ] launcher[ 508 512 473 ]  平均=2816ms
+Deleted 1 rows
+基準複測GC16: v3[ 4348 4397 4517 ] v2[ 3105 3071 3116 ] voler[ 2333 2373 2391 ] launcher[ 472 516 442 ]  平均=2590ms
+null

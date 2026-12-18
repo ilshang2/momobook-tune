@@ -7,6 +7,7 @@ momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒�
 - 單一 App：**清楚模式**（GC16）／**快速模式**（DU），例如閱讀 App 用清楚、瀏覽器用快速
 - 單一 App 的 **DPI**（字和介面大小，讓一頁塞得下更多內容）
 - 單一 App **每 N 次翻頁自動全刷**（清殘影）
+- **自動調光＋自動色溫**：原廠做好但藏起來的功能（依光感測器），一個開關打開
 - 一鍵**還原**，回到出廠值（包括墨案出廠就替某些 App 設好的值）
 
 有兩種用法：閱讀器上的 **App**，或電腦上用 adb 執行的**腳本**。
@@ -26,7 +27,7 @@ momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒�
 
 1. 從 Releases 下載 `momotune.apk` 安裝（或自己編譯：`cd android && gradle assembleDebug`，純 Java、沒有第三方相依）
 2. 打開 momotune，點要調整的 App，選刷新、字的大小或全刷間隔
-3. 選用：要在 App 裡切全域模式，用電腦授權一次 `adb shell pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS`（也可以直接用原廠的「刷新模式」磚）
+3. 選用：要在 App 裡切全域模式或自動調光，用電腦授權一次 `adb shell pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS`（也可以直接用原廠的「刷新模式」磚）
 
 App 不連網路。權限只有：結束背景 App（讓新 DPI 在下次開啟時生效），以及選用的 `WRITE_SECURE_SETTINGS`（全域模式，要用 adb 授權）。
 
@@ -47,6 +48,7 @@ adb shell sh /data/local/tmp/momotune.sh help
 | `color saturation\|luminance\|depth <0-100>` | 彩色參數（原廠 80／60／70；原廠「彩色模式」磚也能調） |
 | `color default` | 彩色參數還原 |
 | `full` | 全螢幕刷新一次 |
+| `light auto on\|off` | 原廠隱藏的自動調光＋自動色溫（重開機後生效） |
 | `reset` | 還原 momotune 改過的所有設定 |
 
 套件名稱可以用 `adb shell pm list packages` 查。App 至少要打開過一次，系統才會替它建立設定。

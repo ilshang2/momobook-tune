@@ -70,6 +70,7 @@ cmd_status() {
   case "$m" in 2) mt="快速（DU）";; 0|1) mt="清楚（GC16）";; *) mt="原廠預設（清楚）";; esac
   echo "全域刷新：$mt  [moan_eink_mode=$m]"
   echo "彩色：飽和度 $(getprop persist.sys.mogu.color_saturation)  亮度 $(getprop persist.sys.mogu.color_luminance)  深度 $(getprop persist.sys.mogu.color_depth)"
+  echo "自動調光：$( [ "$(settings get global mogu_auto_light_status)" = 1 ] && echo 開 || echo 關 )"
   echo "momotune 調過的 App："
   if [ -s $STATE ]; then
     while read -r p rest; do
@@ -137,6 +138,22 @@ cmd_color() {
   echo "彩色參數已更新（下一次畫面更新就套用）"
 }
 
+cmd_light() {
+  [ "$1" = auto ] || die "用法：light auto on|off"
+  backup_once
+  case "$2" in
+    on)
+      settings put global mogu_auto_light_status 1
+      settings put global mogu_auto_warm_status 1
+      echo "已開啟自動調光與自動色溫（原廠隱藏功能）。重新開機後生效。" ;;
+    off)
+      settings delete global mogu_auto_light_status >/dev/null
+      settings delete global mogu_auto_warm_status >/dev/null
+      echo "已關閉自動調光。重新開機後生效；亮度會回到下拉選單滑桿的值。" ;;
+    *) die "用法：light auto on|off" ;;
+  esac
+}
+
 cmd_full() {
   eink_set sys.eink.one_full_mode_timeline "$(( $(date +%s) % 100000 ))"
   echo "已要求全螢幕刷新一次"
@@ -144,6 +161,8 @@ cmd_full() {
 
 cmd_reset() {
   settings delete global moan_eink_mode >/dev/null
+  settings delete global mogu_auto_light_status >/dev/null
+  settings delete global mogu_auto_warm_status >/dev/null
   eink_set persist.sys.mogu.color_saturation 80
   eink_set persist.sys.mogu.color_luminance 60
   eink_set persist.sys.mogu.color_depth 70
@@ -156,7 +175,7 @@ cmd_reset() {
     done < $STATE
     rm -f $STATE
   fi
-  echo "已還原：全域刷新、彩色參數，以及 momotune 動過的 App（回到第一次修改前的值）"
+  echo "已還原：全域刷新、彩色參數、自動調光，以及 momotune 動過的 App（回到第一次修改前的值）"
 }
 
 cmd_help() {
@@ -171,6 +190,7 @@ momotune $VERSION — momoBOOK 電子紙調校（不需要 root）
   color saturation|luminance|depth <0-100>   彩色參數（原廠 80／60／70）
   color default                       彩色參數還原
   full                                全螢幕刷新一次（清殘影）
+  light auto on|off                   原廠隱藏的自動調光＋自動色溫（依光感測器；重開機後生效）
   reset                               還原 momotune 改過的所有設定
 
 第一次修改前會把原始設定備份到 $BACKUP
@@ -184,6 +204,7 @@ case "$c" in
   app) cmd_app "$@" ;;
   color) cmd_color "$@" ;;
   full) cmd_full ;;
+  light) cmd_light "$@" ;;
   reset) cmd_reset ;;
   ""|help|-h|--help) cmd_help ;;
   *) die "不認得的指令 $c（用 help 看說明）" ;;

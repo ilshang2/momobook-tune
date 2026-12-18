@@ -76,15 +76,23 @@ public class MainActivity extends Activity {
         root.addView(frow);
         note("彩色的飽和度、亮度、深度，請用原廠下拉選單的「彩色模式」磚調整；刷新與全域模式也可以用原廠的「刷新」「刷新模式」磚。");
 
+        section("前光");
+        boolean auto = android.provider.Settings.Global.getInt(getContentResolver(), "mogu_auto_light_status", 0) == 1;
+        LinearLayout lrow = hrow();
+        lrow.addView(choice("自動調光 開", auto, () -> autoLight(true)));
+        lrow.addView(choice("關（手動）", !auto, () -> autoLight(false)));
+        root.addView(lrow);
+        note("原廠隱藏的功能：依光感測器自動調整亮度與色溫。重新開機後生效。需要先授權一次（見最下面）。");
+
         section("每個 App");
         note("點 App 設定刷新模式、字的大小（DPI）、每幾頁全刷一次。App 至少要打開過一次。");
         appList();
 
         section("還原");
-        root.addView(button("全部還原（全域、所有改過的 App）", this::resetAll));
+        root.addView(button("全部還原（全域、自動調光、所有改過的 App）", this::resetAll));
 
         section("說明");
-        note("上面的「全域刷新」需要用電腦授權一次（不授權也可以用原廠的「刷新模式」磚）：\nadb shell pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS");
+        note("「全域刷新」和「前光」需要用電腦授權一次（全域刷新也可以用原廠的「刷新模式」磚）：\nadb shell pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS");
 
         setContentView(sv);
     }
@@ -132,6 +140,23 @@ public class MainActivity extends Activity {
         if (!Eink.setGlobalMode(this, mode)) {
             Toast.makeText(this, "需要先授權一次（見本頁最下面）", Toast.LENGTH_LONG).show();
             return;
+        }
+        render();
+    }
+
+    private void autoLight(boolean on) {
+        try {
+            android.content.ContentResolver cr = getContentResolver();
+            if (on) {
+                android.provider.Settings.Global.putInt(cr, "mogu_auto_light_status", 1);
+                android.provider.Settings.Global.putInt(cr, "mogu_auto_warm_status", 1);
+            } else {
+                android.provider.Settings.Global.putString(cr, "mogu_auto_light_status", null);
+                android.provider.Settings.Global.putString(cr, "mogu_auto_warm_status", null);
+            }
+            Toast.makeText(this, "已設定，重新開機後生效", Toast.LENGTH_LONG).show();
+        } catch (SecurityException e) {
+            Toast.makeText(this, "需要先授權一次（見本頁最下面）", Toast.LENGTH_LONG).show();
         }
         render();
     }
@@ -197,6 +222,10 @@ public class MainActivity extends Activity {
 
     private void resetAll() {
         Eink.setGlobalMode(this, null);
+        try {
+            android.provider.Settings.Global.putString(getContentResolver(), "mogu_auto_light_status", null);
+            android.provider.Settings.Global.putString(getContentResolver(), "mogu_auto_warm_status", null);
+        } catch (SecurityException ignored) {}
         int n = 0;
         for (String pkg : new ArrayList<>(store.allOriginals().keySet())) {
             Eink.Row o = store.original(pkg);

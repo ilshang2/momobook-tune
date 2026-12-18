@@ -91,7 +91,7 @@ hardware composer 每一格都重新讀取（log：`ReassessmentEpdMode depth = 
 | 項目 | 觀察 |
 |---|---|
 | 前光 | 冷光／暖光兩組 LED（`aw99703`、`aw99703_sec`，0–2047）。`/proc/aw99703{,_sec}/led_brightness` 寫入立即生效；檔案權限 777，但 SELinux 只允許 shell，一般 App 寫不進去（以 `run-as` 驗證）。`Settings.Global mogu_cold_led_value`／`mogu_warm_led_value` 只是 SystemUI 滑桿的記錄，改它不會帶動前光 |
-| 自動調光 | SystemUI 有 `moan.light.AutoLightControl`、`AutoLightProcess`（依光感測器）與 `mogu_auto_light_status`／`mogu_auto_warm_status`，原廠設定裡沒有入口。直接寫入這兩個設定 15 秒內沒有反應，可能要 SystemUI 重啟或介面觸發，**未驗證** |
+| 自動調光 | **原廠隱藏功能，可用**。SystemUI 的 `moan.light.LightService` 依光感測器調整亮度與色溫，下拉選單沒有開關。`settings put global mogu_auto_light_status 1`、`mogu_auto_warm_status 1` 後 SystemUI 重啟（或重開機）生效：log `LightService start` → `beginSampling autoLight ->true`，前光以 0.6 秒一級平滑變化（實測 1511 → 750）。光感測器實際讀值是否隨環境變化還沒驗證（測試時一直是等級 0） |
 | 按鍵 | 音量鍵（`gpio-keys`）、霍爾感測器（保護套，`hall wake key`）、觸控手勢喚醒鍵（`fts_ts`） |
 | 感測器 | 光感測器、距離感測器、重力感測器 |
 | 電池 | 設計容量 2270 mAh |
@@ -104,3 +104,25 @@ hardware composer 每一格都重新讀取（log：`ReassessmentEpdMode depth = 
 | KOReader | ✅ 原生支援 |
 | 讀墨 | 程式內有 `volume_key`，設定畫面未找到對應選項，待實機確認 |
 | iLib、台灣雲端書庫 | ❌ 未發現 |
+
+## 7. 效能：哪些有用、哪些沒用
+
+量測方法：HyRead、讀墨、台灣雲端書庫、KOReader 各 3 次**真冷啟動**（每次 `drop_caches` 清掉檔案快取），`am start -W` 的 TotalTime 取平均。原始數據在 `data/coldstart-tuning-20261218.txt`。
+
+| 調整 | 平均冷啟動 | 與基準相比 |
+|---|---|---|
+| 基準（interactive、預讀 128 KB） | 2599 ms（複測 2590） | — |
+| CPU 鎖最高頻 1.8 GHz（理論上限） | 2576 ms | −0.9% |
+| `io_is_busy=1` | 2581 ms | −0.7% |
+| `go_hispeed_load` 99→85、`hispeed_freq` →1.416 GHz | 2579 ms | −0.8% |
+| 預讀 512 KB | 2621 ms | +0.8% |
+| 記憶體匯流排（dmc）全速 | 2581 ms | −0.7% |
+| 關閉 Wi-Fi（排除等網路） | 2641 ms | +1.6% |
+| 全域快速模式（DU） | 2816 ms | **+8.7%** |
+| `cmd package compile -m speed`（暖啟動量測） | — | **−7～12%** |
+
+結論：
+- **CPU、I/O、記憶體匯流排的核心調校都沒有用**，連 CPU 鎖最高頻都只差 1%（在誤差內），不建議改。
+- App 啟動時間主要花在 App 自己的初始化。simpleperf 取樣 HyRead 冷啟動：核心 34%、ART 11%、HyRead 排版引擎 `libhywebcore.so` 6%、hardware composer 7%。
+- **電子紙驅動吃 CPU**：Rockchip EBC 的 direct mode 由 CPU 逐格計算波形（核心函式 `direct_mode_data_change*` 佔核心時間約 8%）。DU 模式畫面更新次數更多，所以開 App 反而比較慢；閱讀與開 App 都以原廠 GC16 最好。
+- 真正有效的是：把閱讀 App 完整編譯（`speed`），以及讓 App 留在記憶體（1.5 GB ZRAM，壓縮率約 3.4 倍）。
