@@ -303,3 +303,4 @@ log 會出現 `cr_CommandLine: COMMAND-LINE FLAGS: [_, --disable-features=Partit
 - 原廠控制面板的音量列寫「需要連接外部設備收聽哦」：雖然 `pm list features` 有 `audio.output`、`dumpsys audio` 也列 speaker，實際沒有喇叭，朗讀要接藍牙耳機。
 - 原廠 SystemUI 下拉面板是自己畫的，`sysui_qs_tiles` 加 `custom(套件/.TileService)` 不會顯示（只認內建的 wifi、bt、refresh、refreshmode、rotation、savebattery、clearmem、colormode、settings）。
 - 螢幕預設 30 分鐘才自動關（`screen_off_timeout=1800000`），所以閱讀時間統計只算到最後一次觸控／翻頁後 5 分鐘（`dumpsys power` 的 `mLastUserActivityTime … ms ago`）。
+- 前光是兩顆 aw99703 背光晶片（`/sys/class/backlight/aw99703`、`aw99703_sec`，0–2047，冷光／暖光各一），原廠滑桿值存在 `settings global mogu_cold_led_value`、`mogu_warm_led_value`（0–？）。直接寫 sysfs 會跟 SystemUI 的滑桿不同步，所以沒有做「晚上自動暖光」。
