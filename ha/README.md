@@ -93,3 +93,7 @@ momoBOOK 螢幕關閉時，hwcomposer 會把 `persist.sys.mogu.wallpaper` 指到
 ## 待機圖樣式：書封
 
 momotune「待機儀表板」下方選「書封」：螢幕關閉時顯示 HyRead 最後閱讀那本書的封面（彩色，HyRead 存在 `shared_prefs/HIBERNATE_PIC.xml` 的 `LastReadCover`，約 400×410），下方一條日期、農曆、今日閱讀與電量；HA 留言或低電量提醒會取代農曆那一格（紅字）。回報腳本每輪檢查封面有沒有換書。
+
+## 範例設定
+
+`examples.yaml`：留言輔助實體、電量低推播、晚上閱讀提醒、儀表板卡片，複製需要的段落即可。

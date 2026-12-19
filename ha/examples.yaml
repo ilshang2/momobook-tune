@@ -1,0 +1,86 @@
+# momoBOOK × Home Assistant 範例（複製需要的段落到自己的 HA 設定；改之前先備份）
+# 回報腳本 ha-report.sh 會送出這些實體：
+#   sensor.momobook_battery        電量（屬性 charging、temperature_c、voltage_mv、days_left）
+#   binary_sensor.momobook_screen  螢幕開／關
+#   sensor.momobook_app            目前前景 App（屬性 package）
+#   sensor.momobook_wifi           Wi-Fi 訊號
+#   sensor.momobook_reading_today  今日閱讀分鐘（屬性 week_min、month_min、streak_days）
+
+# ── 1. 給閱讀器留言（待機圖與桌面小工具會顯示紅色留言）────────────
+# 設定 → 裝置與服務 → 輔助 → 新增「文字」，實體 ID 取 input_text.momobook_message；
+# 或寫在 configuration.yaml：
+input_text:
+  momobook_message:
+    name: momoBOOK 留言
+    max: 40
+
+# ── 2. 自動化 ─────────────────────────────────────────────
+automation:
+  # 電量低於 15% 且沒在充電，推播到手機
+  - alias: momoBOOK 電量低
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.momobook_battery
+        below: 15
+    conditions:
+      - condition: template
+        value_template: "{{ state_attr('sensor.momobook_battery', 'charging') == '未充電' }}"
+    actions:
+      - action: notify.notify          # 換成自己的手機，例如 notify.mobile_app_xxx
+        data:
+          title: momoBOOK
+          message: "電量剩 {{ states('sensor.momobook_battery') }}%，記得充電"
+
+  # 晚上 9 點還沒讀滿 30 分鐘，在閱讀器上留言提醒（隔天早上自動清掉）
+  - alias: momoBOOK 閱讀提醒
+    triggers:
+      - trigger: time
+        at: "21:00:00"
+    conditions:
+      - condition: numeric_state
+        entity_id: sensor.momobook_reading_today
+        below: 30
+    actions:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.momobook_message
+        data:
+          value: "今天讀了 {{ states('sensor.momobook_reading_today') }} 分，再讀一下吧"
+  - alias: momoBOOK 清除留言
+    triggers:
+      - trigger: time
+        at: "06:00:00"
+    actions:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.momobook_message
+        data:
+          value: ""
+
+# ── 3. 儀表板卡片（編輯儀表板 → 新增卡片 → 手動，貼 YAML）──────────
+# type: entities
+# title: momoBOOK
+# entities:
+#   - entity: sensor.momobook_reading_today
+#     name: 今日閱讀
+#   - type: attribute
+#     entity: sensor.momobook_reading_today
+#     attribute: week_min
+#     name: 本週
+#     suffix: 分
+#   - type: attribute
+#     entity: sensor.momobook_reading_today
+#     attribute: streak_days
+#     name: 連續天數
+#     suffix: 天
+#   - entity: sensor.momobook_battery
+#     name: 電量
+#   - type: attribute
+#     entity: sensor.momobook_battery
+#     attribute: days_left
+#     name: 預估可用
+#     suffix: 天
+#   - entity: sensor.momobook_app
+#     name: 正在用
+#   - entity: input_text.momobook_message
+#     name: 留言給閱讀器
