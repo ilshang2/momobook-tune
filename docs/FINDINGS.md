@@ -327,3 +327,17 @@ su -c 'mkdir -p /sdcard/koreader/fonts; cd /data/data/com.hyread.reader.v3/files
 
 - 晶片端確實會進入手勢休眠（`fts_gesture_suspend ... successfully`），也偶爾回報字母，但實機畫 O 多次只辨識到一次（還被認成 U），之後完全沒有 `get gesture data` 中斷。判定辨識率太低，不建議使用；momotune 預設關閉。
 - 修正：App 的關閉指令原本含完整的 `service.d/momotune-gesture` 字串，`pkill -f` 會把執行指令的 shell 自己殺掉，導致開機腳本沒刪、晶片手勢模式沒關。音量鍵的關閉同樣問題，一併修正。
+
+## 22. KOReader 繁中字典：萌典轉 StarDict（2026-12-19）
+
+網路上找不到現成給 KOReader 的教育部國語辭典 StarDict 檔。做法：下載 [g0v/moedict-data](https://github.com/g0v/moedict-data) 的 `dict-revised.json.xz`（14.7 MB，教育部《重編國語辭典修訂本》），用 `tools/moedict2stardict.py` 轉成 StarDict（約 16 萬詞條、50 MB，含注音、拼音、詞性、例句），放到 `/sdcard/koreader/data/dict/moedict/`。
+
+```sh
+python -I tools/moedict2stardict.py dict-revised.json.xz out
+adb shell mkdir -p /sdcard/koreader/data/dict/moedict
+adb push out/moedict.ifo out/moedict.idx out/moedict.dict /sdcard/koreader/data/dict/moedict/
+```
+
+- 資料授權是 CC BY-ND 3.0 TW（禁止改作），所以 repo 只放轉檔腳本，**不放轉好的字典**，請自己轉、自己用。
+- KOReader 內建的 sdcv 在 `/data/app/.../org.koreader.launcher-.../lib/arm64/libsdcv.so`（就是執行檔），可用 `LD_LIBRARY_PATH=<同資料夾> libsdcv.so -n --data-dir /sdcard/koreader/data/dict 詞` 在電腦上驗證。
+- 中文長按只會選到一個字；要查詞，長按後拖曳選取整個詞。

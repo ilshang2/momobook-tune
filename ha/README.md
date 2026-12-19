@@ -99,3 +99,13 @@ momotune「待機儀表板」下方選「書封」：螢幕關閉時顯示 HyRea
 ## 範例設定
 
 `examples.yaml`：留言輔助實體、電量低推播、晚上閱讀提醒、儀表板卡片，複製需要的段落即可。
+
+## 家裡書庫（Calibre-Web＋KOReader OPDS）
+
+HA 的「本機媒體」只認圖片、影音：電子書不會被列出，`/media/local/…` 也下載不了（404），所以不能直接拿來放書。改用 HA 官方社群附加元件 **Calibre-Web**（`hassio-addons/app-calibre-web`）：
+
+1. 安裝並啟動。第一次啟動會在 `/media/books` 建空書庫，上傳功能預設開啟。
+2. 附加元件的「網路」設定把 `8083/tcp` 對應到 8083（KOReader 要直接連，不能走 Ingress）。
+3. **馬上登入改掉預設密碼**（admin／admin123，全世界都一樣）。
+4. 加書：手機或電腦瀏覽器開 `http://<HA 位址>:8083`，按上方「+」上傳 EPUB／PDF（直接把檔案丟進資料夾不會出現在書庫）。
+5. KOReader：檔案瀏覽器上方選單 → 搜尋圖示 → OPDS 書目 → 新增，網址 `http://<HA 位址>:8083/opds`，帳號密碼用 Calibre-Web 的。
