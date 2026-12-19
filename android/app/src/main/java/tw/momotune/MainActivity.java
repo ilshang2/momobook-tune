@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
         grow.addView(choice("關螢幕手勢：關", !gOn, () -> feature("gesture", false)));
         grow.addView(choice("開", gOn, () -> feature("gesture", true)));
         root.addView(grow);
-        note("音量鍵翻頁：在閱讀 App 裡音量下＝下一頁、音量上＝上一頁，其他地方照常調音量。\n關螢幕手勢：螢幕關著時畫 O 開 HyRead、畫 M 開 momoBOOK、往上滑回桌面（對應表 /data/adb/momotune-gesture.conf）。");
+        note("音量鍵翻頁：在閱讀 App 裡音量下＝下一頁、音量上＝上一頁，其他地方照常調音量。\n關螢幕手勢：螢幕關著時畫 O（晶片常認成 U、C，也算）開 HyRead、畫 M 開 momoBOOK、往上滑回桌面（對應表 /data/adb/momotune-gesture.conf）。");
 
         section("無線傳書");
         LinearLayout trow = hrow();

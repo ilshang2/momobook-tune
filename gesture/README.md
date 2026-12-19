@@ -1,6 +1,6 @@
 # 關螢幕手勢
 
-momoBOOK 的觸控晶片 `fts_ts`（FocalTech）原本就會辨識關螢幕時畫的字母（W E U O S L Z C V M 與上下左右滑），只是原廠沒打開 `fts_gesture_mode`。這個腳本開機時打開它，並監聽觸控裝置送出的按鍵：畫 O 開 HyRead、畫 M 開 momoBOOK、往上滑回桌面。
+momoBOOK 的觸控晶片 `fts_ts`（FocalTech）原本就會辨識關螢幕時畫的字母（W E U O S L Z C V M 與上下左右滑），只是原廠沒打開 `fts_gesture_mode`。這個腳本開機時打開它，並監聽觸控裝置送出的按鍵：畫 O 開 HyRead（圓沒閉合時晶片會回報 U 或 C，對應表三個都設成 HyRead）、畫 M 開 momoBOOK、往上滑回桌面。
 
 ```sh
 adb push momotune-gesture.sh /data/local/tmp/
