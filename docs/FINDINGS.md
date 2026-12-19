@@ -304,3 +304,9 @@ log 會出現 `cr_CommandLine: COMMAND-LINE FLAGS: [_, --disable-features=Partit
 - 原廠 SystemUI 下拉面板是自己畫的，`sysui_qs_tiles` 加 `custom(套件/.TileService)` 不會顯示（只認內建的 wifi、bt、refresh、refreshmode、rotation、savebattery、clearmem、colormode、settings）。
 - 螢幕預設 30 分鐘才自動關（`screen_off_timeout=1800000`），所以閱讀時間統計只算到最後一次觸控／翻頁後 5 分鐘（`dumpsys power` 的 `mLastUserActivityTime … ms ago`）。
 - 前光是兩顆 aw99703 背光晶片（`/sys/class/backlight/aw99703`、`aw99703_sec`，0–2047，冷光／暖光各一），原廠滑桿值存在 `settings global mogu_cold_led_value`、`mogu_warm_led_value`（0–？）。直接寫 sysfs 會跟 SystemUI 的滑桿不同步，所以沒有做「晚上自動暖光」。
+
+## 19. 閱讀 App 的「最後閱讀」資料（2026-12-19）
+
+- **HyRead**：`shared_prefs/HIBERNATE_PIC.xml` 的 `LastReadCover` 是最後閱讀那本書的封面檔（`files/HyReader3/<圖書館>/<帳號雜湊>/<書號>_EPUB/HYWEB/Cover/sleepCover.jpg`，約 400×410）。HyRead 自己用它當休眠封面，momotune 的「書封」待機樣式也拿它來用。
+- **momoBOOK Reader**：`databases/mybook-room.db` 的 `Book` 表有 `title`、`coverPath`、`lastReadTime`、`readPercent`，之後買了書可以用同樣方式接進書封模式（裝置上沒有 sqlite3，要由 App 用 SQLiteDatabase 讀複本）。
+- 這些資料夾裡同時有圖書館帳號檔名，回報腳本只讀封面路徑那一行，不讀其他檔案、也不上傳。
