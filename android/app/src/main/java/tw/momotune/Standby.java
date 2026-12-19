@@ -37,7 +37,8 @@ final class Standby {
         File cover = pickCover(c);
         Bitmap cb = "cover".equals(p.getString("style", "")) && cover.length() > 0
                 ? android.graphics.BitmapFactory.decodeFile(cover.getPath()) : null;
-        if (cb != null) { coverPage(cv, t, bold, p, now, cb); cb.recycle(); return save(c, b); }
+        String alert = alertText(p.getString("title", ""), p.getString("body", ""));
+        if (cb != null) { coverPage(cv, t, bold, p, now, cb); cb.recycle(); if (!alert.isEmpty()) alarm(cv, t, bold, alert); return save(c, b); }
 
         // 日期
         t.setTypeface(bold); t.setTextSize(150);
@@ -118,7 +119,31 @@ final class Standby {
         cv.drawText(upd, x, H - 80, t);
         if (!bat.isEmpty()) cv.drawText(bat, W - x - t.measureText(bat), H - 80, t);
 
+        if (!alert.isEmpty()) alarm(cv, t, bold, alert);
         return save(c, b);
+    }
+
+    /** 狀態卡裡有警示（前面有 !）的項目，例如「牧場：CO₂ 2800 ppm、VPN 斷線」；沒有就回傳空字串。 */
+    static String alertText(String title, String body) {
+        StringBuilder a = new StringBuilder();
+        for (String row : body.split("\\|")) for (String it : row.split("　　")) {
+            it = it.trim();
+            if (it.startsWith("!")) a.append(a.length() > 0 ? "、" : "").append(it.substring(1));
+        }
+        return a.length() == 0 ? "" : (title.isEmpty() ? "" : title + "：") + a;
+    }
+
+    /** 警示：整個畫面加紅框，最下方一條紅底白字（取代更新時間列）。 */
+    private static void alarm(Canvas cv, Paint t, Typeface bold, String text) {
+        Paint red = new Paint(); red.setColor(ACCENT); red.setStyle(Paint.Style.STROKE); red.setStrokeWidth(36);
+        cv.drawRect(18, 18, W - 18, H - 18, red);
+        red.setStyle(Paint.Style.FILL);
+        cv.drawRect(0, H - 150, W, H, red);                 // 蓋掉最底下的更新時間列
+        t.setTypeface(bold); t.setTextSize(56); t.setColor(Color.WHITE);
+        String s = "⚠ " + text;
+        while (t.measureText(s) > W - 120 && s.length() > 4) s = s.substring(0, s.length() - 2) + "…";
+        cv.drawText(s, 60, H - 62, t);
+        t.setColor(Color.BLACK);
     }
 
     /** 書封模式：HyRead 最後閱讀的封面放大置中（彩色），下方一條日期、閱讀、電量。 */

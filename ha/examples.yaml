@@ -84,3 +84,23 @@ automation:
 #     name: 正在用
 #   - entity: input_text.momobook_message
 #     name: 留言給閱讀器
+
+# 每週閱讀報告：週日 21:00 推播本週分鐘數、與上週比較、連續天數
+# （prev_week_min 是回報腳本算的「上週」7 天合計）
+- alias: momoBOOK 每週閱讀報告
+  triggers:
+    - trigger: time
+      at: "21:00:00"
+  conditions:
+    - condition: time
+      weekday: [sun]
+  actions:
+    - action: notify.mobile_app_你的手機
+      data:
+        title: 📚 本週閱讀報告
+        message: >-
+          {% set s = 'sensor.momobook_reading_today' %}
+          {% set w = state_attr(s,'week_min')|int(0) %}{% set p = state_attr(s,'prev_week_min')|int(0) %}
+          本週讀了 {{ w }} 分鐘（約 {{ (w/60)|round(1) }} 小時），
+          {% if p > 0 %}{% if w >= p %}比上週多 {{ w-p }} 分鐘 👍{% else %}比上週少 {{ p-w }} 分鐘{% endif %}{% else %}上週沒有紀錄{% endif %}。
+          近 30 天 {{ state_attr(s,'month_min')|int(0) }} 分鐘，目前連續 {{ state_attr(s,'streak_days')|int(0) }} 天。

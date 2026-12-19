@@ -154,10 +154,10 @@ track() {
 
 # 近 7 天每日閱讀分鐘（逗號分隔，最後一個是今天）與連續閱讀天數
 reading() {
-  r30=""; i=29; sum7=0; sum30=0
+  r30=""; i=29; sum7=0; sum30=0; prev7=0
   while [ $i -ge 0 ]; do
     d=$(date -d @$((now - i * 86400)) +%Y-%m-%d); s=$(cat $D/read/$d 2>/dev/null || echo 0)
-    r30="$r30${r30:+,}$((s / 60))"; sum30=$((sum30 + s / 60)); [ $i -lt 7 ] && sum7=$((sum7 + s / 60)); i=$((i - 1))
+    r30="$r30${r30:+,}$((s / 60))"; sum30=$((sum30 + s / 60)); [ $i -lt 7 ] && sum7=$((sum7 + s / 60)); [ $i -ge 7 ] && [ $i -lt 14 ] && prev7=$((prev7 + s / 60)); i=$((i - 1))
   done
   r7=""; i=6
   while [ $i -ge 0 ]; do
@@ -229,9 +229,15 @@ while true; do
   post binary_sensor.momobook_screen "{\"state\":\"$scr\",\"attributes\":{\"friendly_name\":\"momoBOOK 螢幕\",\"icon\":\"mdi:book-open-page-variant\"}}"
   post sensor.momobook_app "{\"state\":\"$app\",\"attributes\":{\"friendly_name\":\"momoBOOK 目前 App\",\"package\":\"$pkg\",\"icon\":\"mdi:book-open-variant\"}}"
   reading
-  post sensor.momobook_reading_today "{\"state\":\"$today_min\",\"attributes\":{\"friendly_name\":\"momoBOOK 今日閱讀\",\"unit_of_measurement\":\"min\",\"state_class\":\"total_increasing\",\"icon\":\"mdi:book-clock\",\"week_min\":$sum7,\"month_min\":$sum30,\"streak_days\":$streak}}"
+  post sensor.momobook_reading_today "{\"state\":\"$today_min\",\"attributes\":{\"friendly_name\":\"momoBOOK 今日閱讀\",\"unit_of_measurement\":\"min\",\"state_class\":\"total_increasing\",\"icon\":\"mdi:book-clock\",\"week_min\":$sum7,\"month_min\":$sum30,\"streak_days\":$streak,\"prev_week_min\":$prev7}}"
   [ -n "$rssi" ] && post sensor.momobook_wifi "{\"state\":\"$rssi\",\"attributes\":{\"friendly_name\":\"momoBOOK Wi-Fi 訊號\",\"unit_of_measurement\":\"dBm\",\"device_class\":\"signal_strength\",\"state_class\":\"measurement\"}}"
   card
+  # 狀態卡警示一出現（或解除）就重畫待機圖，不管有沒有接電源
+  case "$body" in *'!'*) al=1 ;; *) al=0 ;; esac
+  if [ "$al" != "${lastal:-0}" ] && [ $scr = off ] && [ -f $D/dash ]; then
+    input keyevent KEYCODE_WAKEUP; sleep 2; input keyevent KEYCODE_SLEEP
+  fi
+  lastal=$al
   # 立架模式鬧鐘叫醒、螢幕關著：開一下再關，讓 hwcomposer 畫出新的待機圖
   if [ "$tick" != "$lasttick" ]; then
     lasttick=$tick
