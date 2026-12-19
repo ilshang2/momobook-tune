@@ -169,13 +169,17 @@ final class Standby {
 
     /** 「溫度 23.6°C」：標籤用一般字，數值用粗體。 */
     private static void cell(Canvas cv, Paint t, Typeface bold, String s, float x, float y) {
+        boolean alert = s.startsWith("!");
+        if (alert) s = s.substring(1);
         int sp = s.indexOf(' ');
         String lab = sp > 0 ? s.substring(0, sp) : "", val = sp > 0 ? s.substring(sp + 1) : s;
         t.setTypeface(Typeface.DEFAULT); t.setTextSize(46); t.setColor(Color.DKGRAY);
         cv.drawText(lab, x, y, t);
         float w = t.measureText(lab) + 22;
-        t.setTypeface(bold); t.setTextSize(62); t.setColor(Color.BLACK);
+        t.setTypeface(bold); t.setTextSize(62); t.setColor(alert ? ACCENT : Color.BLACK);
         cv.drawText(val, x + w, y, t);
+        if (alert) { Paint u = new Paint(); u.setColor(ACCENT); cv.drawRect(x + w, y + 12, x + w + t.measureText(val), y + 20, u); }
+        t.setColor(Color.BLACK);
     }
 
     private static void line(Canvas cv, float y) {

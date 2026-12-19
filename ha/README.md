@@ -71,7 +71,7 @@ momotune 0.4.0 起附「HA 狀態卡」桌面小工具，可以把 HA 裡任何�
    風扇|input_boolean.xxx_fan|on=運轉;off=停止
    ```
 
-   每行 `標籤|entity_id|格式`：格式是數字代表小數位數（自動加上 HA 的單位），`on=…;off=…` 代表把狀態換成文字。兩個一行排成左右兩欄。
+   每行 `標籤|entity_id|格式|警示`：第 4 欄可省略，寫 `>2500`、`<10` 或 `=off`，條件成立時該項在小工具與待機圖上變紅色（彩色電子紙看得出來）。格式是數字代表小數位數（自動加上 HA 的單位），`on=…;off=…` 代表把狀態換成文字。兩個一行排成左右兩欄。
 2. molauncher 小工具欄按「更換」選「HA 狀態卡」。若跳不出來，先 `adb shell appwidget grantbind --package local.momobook.dashboard`。
 3. 讀取用的是同一個 `hapost.dex`：只給 entity_id、不給 JSON 時改成 GET。
 

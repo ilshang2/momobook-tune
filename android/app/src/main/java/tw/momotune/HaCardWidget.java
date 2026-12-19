@@ -33,17 +33,26 @@ public class HaCardWidget extends AppWidgetProvider {
         super.onReceive(c, i);
     }
 
+    /** 開頭是 ! 的項目（超過警示值）用紅色粗體。 */
+    private static void add(android.text.SpannableStringBuilder b, String item) {
+        if (!item.startsWith("!")) { b.append(item); return; }
+        int st = b.length();
+        b.append(item.substring(1));
+        b.setSpan(new android.text.style.ForegroundColorSpan(0xFFC82828), st, b.length(), 0);
+        b.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), st, b.length(), 0);
+    }
+
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         SharedPreferences p = c.getSharedPreferences("hacard", Context.MODE_PRIVATE);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.ha_card);
         v.setTextViewText(R.id.title, p.getString("title", "HA 狀態卡"));
         // body 每行用 | 分隔，一行裡用兩個全形空白分成左右兩欄，分別放進兩個 TextView 才會對齊
-        StringBuilder left = new StringBuilder(), right = new StringBuilder();
+        android.text.SpannableStringBuilder left = new android.text.SpannableStringBuilder(), right = new android.text.SpannableStringBuilder();
         for (String line : p.getString("body", "等待閱讀器送來第一筆資料（最多 5 分鐘）").split("\\|")) {
             String[] col = line.split("　　", 2);
             if (left.length() > 0) { left.append('\n'); right.append('\n'); }
-            left.append(col[0].trim());
-            right.append(col.length > 1 ? col[1].trim() : "");
+            add(left, col[0].trim());
+            add(right, col.length > 1 ? col[1].trim() : "");
         }
         v.setTextViewText(R.id.body, left);
         v.setTextViewText(R.id.body2, right);

@@ -17,7 +17,7 @@ post() { CLASSPATH=$D/hapost.dex app_process /system/bin HaPost $D "$1" "$2" >/d
 card() {
   CARD=$D/card; [ -f $CARD ] || CARD=/dev/null
   title=HA; body=""; row=""; n=0; ok=0
-  while IFS='|' read -r lab ent fmt; do
+  while IFS='|' read -r lab ent fmt warn; do
     case "$lab" in
       '#'*|'') continue ;;
       title=*) title=${lab#title=}; continue ;;
@@ -37,6 +37,15 @@ card() {
       esac
     fi
     item="$lab $val"
+    # 第 4 欄警示條件：>數字、<數字、=狀態；成立時前面加 !，小工具與待機圖會用紅色
+    if [ -n "$warn" ] && [ -n "$hs" ]; then
+      th=${warn#?}
+      case "$warn" in
+        \>*) awk -v a="$hs" -v b="$th" 'BEGIN{exit !(a+0>b+0)}' && item="!$item" ;;
+        \<*) awk -v a="$hs" -v b="$th" 'BEGIN{exit !(a+0<b+0)}' && item="!$item" ;;
+        =*) [ "$hs" = "$th" ] && item="!$item" ;;
+      esac
+    fi
     if [ $n -eq 0 ]; then row=$item; n=1; else row="$row　　$item"; n=0; body="$body${body:+|}$row"; row=""; fi
   done < $CARD
   [ -n "$row" ] && body="$body${body:+|}$row"
