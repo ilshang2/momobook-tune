@@ -100,10 +100,29 @@ public class Transfer extends Service {
             }
             String[] r = req.split(" ");
             if (r.length < 2) return;
+            String q = r[1].contains("?") ? r[1].substring(r[1].indexOf('?') + 1) : "";
+            String given = arg(q, "pin");
+            if (r[0].equals("POST") && (r[1].startsWith("/text") || r[1].startsWith("/delete"))) {
+                if (!given.equals(pin)) { reply(out, 403, "驗證碼錯誤"); return; }
+                byte[] body = readN(in, (int) Math.min(len, 2_000_000));
+                String form = new String(body, StandardCharsets.UTF_8);
+                if (r[1].startsWith("/delete")) {
+                    String name = new File(arg(form, "name")).getName();
+                    File f = new File(DIR, name);
+                    reply(out, 200, !name.isEmpty() && f.isFile() && f.delete() ? "已刪除：" + name : "找不到檔案");
+                } else {
+                    String text = arg(form, "t");
+                    if (text.trim().isEmpty()) { reply(out, 400, "沒有內容"); return; }
+                    String first = text.trim().split("\n", 2)[0].replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f]", "").trim();
+                    if (first.length() > 20) first = first.substring(0, 20);
+                    DIR.mkdirs();
+                    File f = unique((first.isEmpty() ? "筆記" : first) + ".txt");
+                    try (OutputStream o = new FileOutputStream(f)) { o.write(text.getBytes(StandardCharsets.UTF_8)); }
+                    reply(out, 200, "已存成：" + f.getName());
+                }
+                return;
+            }
             if (r[0].equals("POST") && r[1].startsWith("/upload")) {
-                String q = r[1].contains("?") ? r[1].substring(r[1].indexOf('?') + 1) : "";
-                String given = "";
-                for (String kv : q.split("&")) if (kv.startsWith("pin=")) given = URLDecoder.decode(kv.substring(4), "UTF-8");
                 if (!given.equals(pin)) { reply(out, 403, "驗證碼錯誤"); return; }
                 int b = type.indexOf("boundary=");
                 if (b < 0) { reply(out, 400, "格式錯誤"); return; }
@@ -172,6 +191,23 @@ public class Transfer extends Service {
         return false;
     }
 
+    private static String arg(String q, String key) {
+        for (String kv : q.split("&")) {
+            int e = kv.indexOf('=');
+            if (e > 0 && kv.substring(0, e).equals(key)) {
+                try { return URLDecoder.decode(kv.substring(e + 1), "UTF-8"); } catch (Exception ex) { return ""; }
+            }
+        }
+        return "";
+    }
+
+    private static byte[] readN(InputStream in, int n) throws IOException {
+        byte[] b = new byte[Math.max(n, 0)];
+        int off = 0, r;
+        while (off < n && (r = in.read(b, off, n - off)) > 0) off += r;
+        return off == n ? b : Arrays.copyOf(b, off);
+    }
+
     private static File unique(String name) {
         File f = new File(DIR, name);
         if (!f.exists()) return f;
@@ -204,7 +240,9 @@ public class Transfer extends Service {
         if (fs != null) {
             Arrays.sort(fs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
             for (File f : fs) if (!f.getName().startsWith(".")) list.append("<li>").append(esc(f.getName()))
-                    .append(String.format(Locale.ROOT, " <small>(%.1f MB)</small>", f.length() / 1048576.0)).append("</li>");
+                    .append(String.format(Locale.ROOT, " <small>(%.1f MB)</small> ", f.length() / 1048576.0))
+                    .append("<form method=post style='display:inline' onsubmit=\"if(!confirm('刪除？'))return false;this.action='/delete?pin='+encodeURIComponent(document.forms[0].p.value)\">")
+                    .append("<input type=hidden name=name value=\"").append(esc(f.getName()).replace("\"", "&quot;")).append("\"><button>刪除</button></form></li>");
         }
         String html = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
                 + "<title>傳書到 momoBOOK</title><body style='font:20px sans-serif;margin:1.5em;max-width:40em'>"
@@ -213,6 +251,9 @@ public class Transfer extends Service {
                 + "<p>驗證碼（閱讀器通知列上的 4 位數）<br><input name=p inputmode=numeric maxlength=4 style='font-size:28px;width:5em'></p>"
                 + "<p><input type=file name=f multiple accept='.epub,.pdf,.txt,.mobi,.azw3,.cbz,.fb2,.djvu' style='font-size:20px'></p>"
                 + "<p><button style='font-size:24px;padding:.4em 1.5em'>傳送</button> <span id=s></span></p></form>"
+                + "<h2>傳一段文字</h2><form method=post onsubmit=\"this.action='/text?pin='+encodeURIComponent(document.forms[0].p.value)\">"
+                + "<textarea name=t rows=6 style='width:100%;font-size:18px' placeholder='貼上文章或筆記，存成 .txt'></textarea>"
+                + "<p><button style='font-size:20px'>存到閱讀器</button>（驗證碼用上面那一格）</p></form>"
                 + "<p>檔案會放在閱讀器的 <b>/sdcard/Books</b>，用 KOReader 或 momoBOOK「本機書」開啟。</p>"
                 + "<h2>已經在閱讀器上的檔案</h2><ul>" + list + "</ul>";
         send(out, 200, html);
