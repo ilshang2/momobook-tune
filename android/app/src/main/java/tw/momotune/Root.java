@@ -52,6 +52,25 @@ final class Root {
         return ok;
     }
 
+    /** 待機儀表板：-1 = 關（原廠待機圖），0 = 開（使用中每 5 分鐘更新），>0 = 開＋立架模式每幾分鐘叫醒重畫。 */
+    static int dash(Context c) {
+        return c.getSharedPreferences("root", Context.MODE_PRIVATE).getInt("dash", -1);
+    }
+
+    static boolean setDash(Context c, int v) {
+        String d = "/data/adb/momobook-ha";
+        String cmd = v < 0
+                ? "rm -f " + d + "/dash; resetprop -p --delete persist.sys.mogu.wallpaper"
+                : "[ -d " + d + " ] && echo " + v + " > " + d + "/dash";
+        boolean ok = su(cmd);
+        if (ok) {
+            c.getSharedPreferences("root", Context.MODE_PRIVATE).edit().putInt("dash", v).apply();
+            c.getSharedPreferences("dash", Context.MODE_PRIVATE).edit().putInt("minutes", Math.max(v, 0)).apply();
+            DashAlarm.schedule(c, Math.max(v, 0));
+        }
+        return ok;
+    }
+
     private static boolean su(String cmd) {
         try {
             Process p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();

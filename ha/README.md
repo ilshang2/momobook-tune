@@ -76,3 +76,12 @@ momotune 0.4.0 起附「HA 狀態卡」桌面小工具，可以把 HA 裡任何�
 3. 讀取用的是同一個 `hapost.dex`：只給 entity_id、不給 JSON 時改成 GET。
 
 > 注意：在 Windows 上編輯 `ha-report.sh` 要保持 LF 換行，CRLF 會讓閱讀器的 mksh 回報 `syntax error: unexpected 'in'`。
+
+## 待機儀表板與閱讀時間（選用）
+
+momoBOOK 螢幕關閉時，hwcomposer 會把 `persist.sys.mogu.wallpaper` 指到的 PNG（1264×1680）畫到電子紙上，而且**每次關螢幕都重新讀檔**（log：`hwc_set_power_mode … user_def_img = /data/mogu/dash.png`）。所以只要在關螢幕前把圖換掉，待機畫面就是即時的。
+
+- 建立 `/data/adb/momobook-ha/dash`（或在 momotune「待機儀表板」選「開」）：每輪回報時 momotune 畫出日期、農曆、國定假日倒數、天氣（借用 molauncher 已抓的 Open-Meteo 資料）、HA 狀態卡、今日閱讀與近 7 天長條圖，腳本複製到 `/data/mogu/dash.png`。
+- `dash` 的內容是「立架模式」分鐘數：大於 0 時 momotune 用 AlarmManager 每 N 分鐘叫醒閱讀器 45 秒，腳本更新資料後開關螢幕一次讓待機圖重畫；只在接著電源時重畫（`dash_always` 檔案存在則不限）。
+- 閱讀時間：螢幕亮著、前景是閱讀 App（HyRead、台灣雲端書庫、iLib、讀墨、momoBOOK、KOReader）時，把兩輪之間的秒數累加到 `read/日期`，也送到 HA 的 `sensor.momobook_reading_today`（分鐘）。
+- 改回原廠待機圖：`resetprop -p --delete persist.sys.mogu.wallpaper`，刪掉 `dash`。

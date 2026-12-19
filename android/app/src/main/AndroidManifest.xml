@@ -3,6 +3,8 @@
     <!-- 全域刷新模式寫在 Settings.Global，需要用 adb 授權一次（選用）：pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <queries>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>
@@ -19,6 +21,12 @@
                 <action android:name="tw.momotune.HA_CARD" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/ha_card_info" />
+        </receiver>
+        <receiver android:name=".DashAlarm" android:exported="true">
+            <intent-filter>
+                <action android:name="tw.momotune.DASH_ALARM" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
         </receiver>
     </application>
 </manifest>

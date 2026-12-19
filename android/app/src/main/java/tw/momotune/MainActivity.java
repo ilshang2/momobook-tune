@@ -101,6 +101,15 @@ public class MainActivity extends Activity {
         root.addView(crow);
         note("Rockchip 彩色處理的對比（原廠的「彩色模式」磚沒有這一項）。調高文字更黑、畫面更銳利；盲測時 80 最好（看得到數字時會覺得 96 更好），112 就太硬。立即生效，重開機保留。");
 
+        section("待機儀表板（需 root＋HA 回報）");
+        int dv = Root.dash(this);
+        LinearLayout drow = hrow();
+        drow.addView(choice("關（原廠）", dv < 0, () -> dash(-1)));
+        drow.addView(choice("開", dv == 0, () -> dash(0)));
+        drow.addView(choice("開＋立架 30 分", dv > 0, () -> dash(30)));
+        root.addView(drow);
+        note("螢幕關閉時顯示日期、農曆、天氣、HA 狀態卡、今日閱讀時間。使用中每 5 分鐘更新；「立架」在接著電源時每 30 分鐘自動叫醒重畫一次（會閃一下）。需要先裝好 ha/ 的回報腳本。");
+
         section("每個 App");
         note("點 App 設定刷新模式、字的大小（DPI）、每幾頁全刷一次。App 至少要打開過一次。");
         appList();
@@ -184,6 +193,16 @@ public class MainActivity extends Activity {
             boolean ok = Root.setFast(this, on);
             runOnUiThread(() -> {
                 Toast.makeText(this, ok ? (on ? "已開啟翻頁加速" : "已關閉翻頁加速") : "沒有 root 權限：請先打開一次 Magisk App，再按一次並選「允許」", Toast.LENGTH_LONG).show();
+                render();
+            });
+        }).start();
+    }
+
+    private void dash(int v) {
+        new Thread(() -> {
+            boolean ok = Root.setDash(this, v);
+            runOnUiThread(() -> {
+                Toast.makeText(this, ok ? (v < 0 ? "已改回原廠待機圖" : "待機儀表板已開啟，下一輪（5 分鐘內）生效") : "沒有 root 權限，或還沒裝 HA 回報腳本", Toast.LENGTH_LONG).show();
                 render();
             });
         }).start();

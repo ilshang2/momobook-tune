@@ -276,3 +276,24 @@ WebView 開發者工具的 `site-per-process` 是預設（沒開），所以多�
 su -c "magisk --sqlite \"INSERT OR REPLACE INTO policies (uid,policy,until,logging,notification) VALUES(<App 的 uid>,2,0,1,1)\""
 # uid：adb shell dumpsys package tw.momotune | grep userId
 ```
+
+## 15. 待機圖每次關螢幕都重新讀檔（2026-12-19）
+
+`android.os.MoanWallPaper` 把路徑寫進 `persist.sys.mogu.wallpaper`；hwcomposer 在 `hwc_set_power_mode` 關螢幕時讀這個路徑畫出待機圖（`drawLogoPic`），充電中也一樣。檔案放在 `/data/mogu/`（system_data_file，hwcomposer 讀得到）。每次關螢幕都重新讀，所以可以做成即時的待機儀表板（見 `ha/README.md`）。
+
+## 16. HyRead 看繪本閃退：Cromite WebView 的懸空指標檢查（2026-12-19）
+
+閃退紀錄是 WebView 渲染程序 `SIGTRAP`，前面有 `[DanglingPtr](1/3) A raw_ptr/raw_ref is dangling.`（`partition_alloc_support.cc`），渲染程序死掉後 HyRead 沒處理就整個關掉。不是記憶體不足。Cromite 開了 Chromium 的懸空指標偵測，偵測到就故意閃退。
+
+只對 HyRead 關掉這個檢查（不需要 debuggable 裝置：把 App 設成 debug app，WebView 就會讀命令列檔）：
+
+```sh
+adb shell 'echo "_ --disable-features=PartitionAllocDanglingPtr" > /data/local/tmp/webview-command-line'
+adb shell am set-debug-app --persistent com.hyread.reader.v3
+```
+
+log 會出現 `cr_CommandLine: COMMAND-LINE FLAGS: [_, --disable-features=PartitionAllocDanglingPtr]`。還原：`adb shell am clear-debug-app`、刪掉該檔。
+
+## 17. 觸控晶片支援關螢幕手勢（未啟用）
+
+觸控 `fts_ts`（FocalTech，i2c 1-0038）的 input 裝置宣告了 `KEY_W/E/U/O/S/L/Z/C/V/M` 與上下左右，sysfs 有 `fts_gesture_mode`（預設 Off）、`fts_gesture_buf`。理論上可以在螢幕關閉時畫字母喚醒或開指定 App。
