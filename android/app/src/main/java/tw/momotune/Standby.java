@@ -34,6 +34,11 @@ final class Standby {
         int x = 80;
 
         Calendar now = Calendar.getInstance();
+        File cover = new File(c.getFilesDir(), "cover.jpg");
+        Bitmap cb = "cover".equals(p.getString("style", "")) && cover.length() > 0
+                ? android.graphics.BitmapFactory.decodeFile(cover.getPath()) : null;
+        if (cb != null) { coverPage(cv, t, bold, p, now, cb); cb.recycle(); return save(c, b); }
+
         // 日期
         t.setTypeface(bold); t.setTextSize(150);
         cv.drawText((now.get(Calendar.MONTH) + 1) + "月" + now.get(Calendar.DAY_OF_MONTH) + "日", x, 230, t);
@@ -113,6 +118,40 @@ final class Standby {
         cv.drawText(upd, x, H - 80, t);
         if (!bat.isEmpty()) cv.drawText(bat, W - x - t.measureText(bat), H - 80, t);
 
+        return save(c, b);
+    }
+
+    /** 書封模式：HyRead 最後閱讀的封面放大置中（彩色），下方一條日期、閱讀、電量。 */
+    private static void coverPage(Canvas cv, Paint t, Typeface bold, SharedPreferences p, Calendar now, Bitmap cb) {
+        int x = 80, barTop = H - 250;
+        float sc = Math.min((W - 2f * 40) / cb.getWidth(), (barTop - 2f * 40) / cb.getHeight());
+        float w = cb.getWidth() * sc, h = cb.getHeight() * sc, l = (W - w) / 2, top = (barTop - h) / 2;
+        Paint f = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+        cv.drawBitmap(cb, null, new RectF(l, top, l + w, top + h), f);
+        line(cv, barTop);
+        t.setColor(Color.BLACK); t.setTypeface(bold); t.setTextSize(64);
+        String date = (now.get(Calendar.MONTH) + 1) + "月" + now.get(Calendar.DAY_OF_MONTH) + "日 週" + WEEK[now.get(Calendar.DAY_OF_WEEK) - 1];
+        cv.drawText(date, x, barTop + 100, t);
+        String r7 = p.getString("r7", "");
+        if (!r7.isEmpty()) {
+            String[] d = r7.split(",");
+            int today = 0; try { today = Integer.parseInt(d[d.length - 1].trim()); } catch (NumberFormatException ignored) {}
+            int goal = p.getInt("goal", 30);
+            String rd = "今日閱讀 " + today + " 分" + (goal > 0 ? (today >= goal ? " ✓" : "／" + goal) : "");
+            t.setTextSize(52); t.setColor(goal > 0 && today >= goal ? ACCENT : Color.BLACK);
+            cv.drawText(rd, W - x - t.measureText(rd), barTop + 100, t);
+        }
+        t.setTypeface(Typeface.DEFAULT); t.setTextSize(42); t.setColor(Color.BLACK);
+        String msg = p.getString("message", ""), bat = p.getString("battery", "");
+        if (p.getInt("cap", 100) < 20 && bat.contains("未充電")) msg = "電量 " + p.getInt("cap", 100) + "%，請充電";
+        String left = msg.isEmpty() ? lunar(now).isEmpty() ? "" : "農曆" + lunar(now) : msg;
+        if (!msg.isEmpty()) t.setColor(ACCENT);
+        cv.drawText(left, x, barTop + 190, t);
+        t.setColor(Color.BLACK);
+        if (!bat.isEmpty()) cv.drawText(bat, W - x - t.measureText(bat), barTop + 190, t);
+    }
+
+    private static File save(Context c, Bitmap b) throws Exception {
         File f = new File(c.getFilesDir(), "standby.png");
         File tmp = new File(c.getFilesDir(), "standby.tmp");
         try (FileOutputStream o = new FileOutputStream(tmp)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }

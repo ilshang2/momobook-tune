@@ -115,7 +115,7 @@ final class Root {
         return dir.getAbsolutePath();
     }
 
-    private static boolean su(String cmd) {
+    static boolean su(String cmd) {
         try {
             Process p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();
             return p.waitFor() == 0;

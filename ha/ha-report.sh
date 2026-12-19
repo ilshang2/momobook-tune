@@ -59,6 +59,7 @@ card() {
   echo "$mj" | grep -q '"state"' || msg=""
   set -- --es r30 "$r30" --es message "$msg" --es weather "$(weather)" --es battery "電量 $cap% $st$est" --es holiday "$(holiday)" --es r7 "$r7" --ei streak $streak
   [ -n "$title" ] && set -- "$@" --es title "$title" --es body "$body" --es time "$(date +%H:%M)"
+  [ -f $D/dash ] && cover && :
   [ -f $D/dash ] && set -- "$@" --ez standby true --ei cap $cap
   dm=$(cat $D/dash 2>/dev/null); case "$dm" in ""|*[!0-9]*) dm=0 ;; esac
   if [ "$dm" -gt 0 ] && [ "$st" != 未充電 ]; then set -- "$@" --es next "$(date -d @$((now + dm * 60)) +%H:%M)"; else set -- "$@" --es next ""; fi
@@ -86,6 +87,16 @@ weather() {
 }
 
 # 待機儀表板：momotune 畫好的 PNG 複製到 hwcomposer 讀的待機圖位置
+# 書封模式用：HyRead 記下的「最後閱讀封面」複製給 momotune（App 讀不到別的 App 的資料夾）
+cover() {
+  f=$(sed -n 's:.*<string name="LastReadCover">\(.*\)</string>.*:\1:p' /data/data/com.hyread.reader.v3/shared_prefs/HIBERNATE_PIC.xml 2>/dev/null)
+  dst=/data/data/tw.momotune/files/cover.jpg
+  [ -n "$f" ] && [ -s "$f" ] || return
+  cmp -s "$f" $dst && return
+  cp "$f" $dst.tmp && mv $dst.tmp $dst
+  chown $(stat -c %u:%g /data/data/tw.momotune/files) $dst; chmod 600 $dst
+}
+
 standby() {
   src=/data/data/tw.momotune/files/standby.png
   [ -s $src ] || return
@@ -94,7 +105,6 @@ standby() {
   [ "$(getprop persist.sys.mogu.wallpaper)" = /data/mogu/dash.png ] || setprop persist.sys.mogu.wallpaper /data/mogu/dash.png
 }
 
-# 閱讀時間：螢幕亮著、前景是閱讀 App 時，把兩輪之間的秒數記到 $D/read/日期
 # 拔掉電源後記下起點（時間 電量），經過 6 小時且掉 2% 以上就估每天耗電與剩餘天數；一充電就重來
 drain() {
   est=""; days=null
@@ -108,6 +118,7 @@ drain() {
   fi
 }
 
+# 閱讀時間：螢幕亮著、前景是閱讀 App 時，把兩輪之間的秒數記到 $D/read/日期
 READAPPS=" com.hyread.reader.v3 tw.ebookservice.voler tw.edu.nlpi.reader com.readmoo.mooreader.v2 com.moan.momoeinkreader org.koreader.launcher org.koreader.launcher.fdroid "
 track() {
   mkdir -p $D/read

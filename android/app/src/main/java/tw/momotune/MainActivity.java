@@ -108,7 +108,12 @@ public class MainActivity extends Activity {
         drow.addView(choice("開", dv == 0, () -> dash(0)));
         drow.addView(choice("開＋立架 30 分", dv > 0, () -> dash(30)));
         root.addView(drow);
-        note("螢幕關閉時顯示日期、農曆、天氣、HA 狀態卡、今日閱讀時間。使用中每 5 分鐘更新；「立架」在接著電源時每 30 分鐘自動叫醒重畫一次（會閃一下）。需要先裝好 ha/ 的回報腳本。");
+        String style = getSharedPreferences("hacard", MODE_PRIVATE).getString("style", "");
+        LinearLayout srow = hrow();
+        srow.addView(choice("樣式：儀表板", !"cover".equals(style), () -> style("")));
+        srow.addView(choice("書封", "cover".equals(style), () -> style("cover")));
+        root.addView(srow);
+        note("螢幕關閉時顯示日期、農曆、天氣、HA 狀態卡、今日閱讀時間。使用中每 5 分鐘更新；「立架」在接著電源時每 30 分鐘自動叫醒重畫一次（會閃一下）。「書封」改成顯示 HyRead 最後讀的那本書封面（彩色），下方一條日期與閱讀進度。需要先裝好 ha/ 的回報腳本。");
 
         section("閱讀紀錄（近 30 天）");
         readingLog();
@@ -231,6 +236,19 @@ public class MainActivity extends Activity {
                 render();
             });
         }).start();
+    }
+
+    private void style(String v) {
+        getSharedPreferences("hacard", MODE_PRIVATE).edit().putString("style", v).commit();
+        if (Root.dash(this) >= 0) {
+            // 立刻重畫並交給 root 複製到待機圖位置
+            new Thread(() -> {
+                if ("cover".equals(v)) Root.su("f=$(sed -n 's:.*<string name=\"LastReadCover\">\\(.*\\)</string>.*:\\1:p' /data/data/com.hyread.reader.v3/shared_prefs/HIBERNATE_PIC.xml); d=/data/data/tw.momotune/files; [ -s \"$f\" ] && cp \"$f\" $d/cover.jpg && chown $(stat -c %u:%g $d) $d/cover.jpg && chmod 600 $d/cover.jpg");
+                try { Standby.render(this); } catch (Exception ignored) {}
+                Root.su("cp /data/data/tw.momotune/files/standby.png /data/mogu/dash.tmp && mv /data/mogu/dash.tmp /data/mogu/dash.png && chown system:system /data/mogu/dash.png && chmod 644 /data/mogu/dash.png");
+            }).start();
+        }
+        render();
     }
 
     /** 近 30 天每天幾分鐘：一行一天的文字長條（電子紙上清楚、不用畫圖）。 */
