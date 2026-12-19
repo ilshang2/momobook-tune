@@ -1,3 +1,6 @@
 *.sh text eol=lf
 * text=auto
 *.sh text eol=lf
+*.kl text eol=lf
+*.conf text eol=lf
+android/app/src/main/assets/* text eol=lf

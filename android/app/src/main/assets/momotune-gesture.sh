@@ -26,7 +26,7 @@ getevent -ql $dev | while read -r a b c d; do
   case "$b" in BTN_TOUCH|BTN_TOOL_FINGER) continue ;; esac
   echo "$(date '+%m-%d %H:%M:%S') $b" >> $LOG
   tail -50 $LOG > $LOG.tmp && mv $LOG.tmp $LOG
-  target=$(grep "^$b=" $CONF | head -1 | cut -d= -f2 | cut -d' ' -f1)
+  target=$(tr -d '\r' < $CONF | grep "^$b=" | head -1 | cut -d= -f2 | cut -d' ' -f1)
   [ -n "$target" ] || continue
   input keyevent KEYCODE_WAKEUP
   if [ "$target" = home ]; then
