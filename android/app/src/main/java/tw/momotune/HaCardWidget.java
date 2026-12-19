@@ -78,6 +78,9 @@ public class HaCardWidget extends AppWidgetProvider {
             int goal = p.getInt("goal", 30);
             String g = goal <= 0 ? "" : today >= goal ? "（達成目標）" : "／目標 " + goal;
             v.setTextViewText(R.id.reading, "今日閱讀 " + today + " 分" + g + "　近 7 天 " + week + " 分" + (streak > 1 ? "　連續 " + streak + " 天" : ""));
+            // 桌面小工具格子高度有限，第 4 行以後的閱讀列會被切掉：右上角也放一份簡短版
+            String sh = "閱讀 " + today + (goal > 0 ? "/" + goal : "") + " 分" + (goal > 0 && today >= goal ? " ✓" : "");
+            v.setTextViewText(R.id.time, t.isEmpty() ? sh : sh + " · " + t);
         }
         for (int id : ids) m.updateAppWidget(id, v);
     }
