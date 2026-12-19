@@ -20,8 +20,9 @@ public class HaCardWidget extends AppWidgetProvider {
     @Override public void onReceive(Context c, Intent i) {
         if (ACTION.equals(i.getAction())) {
             SharedPreferences.Editor e = c.getSharedPreferences("hacard", Context.MODE_PRIVATE).edit();
-            for (String k : new String[]{"title", "body", "time", "weather", "battery", "holiday", "r7", "message"}) if (i.hasExtra(k)) e.putString(k, i.getStringExtra(k));
+            for (String k : new String[]{"title", "body", "time", "weather", "battery", "holiday", "r7", "message", "next"}) if (i.hasExtra(k)) e.putString(k, i.getStringExtra(k));
             if (i.hasExtra("streak")) e.putInt("streak", i.getIntExtra("streak", 0));
+            if (i.hasExtra("cap")) e.putInt("cap", i.getIntExtra("cap", 100));
             e.commit();
             if (i.getBooleanExtra("standby", false)) {
                 try { Standby.render(c); } catch (Exception ex) { android.util.Log.e("momotune", "待機圖", ex); }

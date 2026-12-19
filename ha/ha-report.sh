@@ -9,7 +9,7 @@ D=/data/adb/momobook-ha
 INTERVAL=${INTERVAL:-300}
 
 while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 5; done
-sleep 30
+sleep ${STARTDELAY:-30}
 
 post() { CLASSPATH=$D/hapost.dex app_process /system/bin HaPost $D "$1" "$2" >/dev/null 2>&1; }
 
@@ -59,7 +59,9 @@ card() {
   echo "$mj" | grep -q '"state"' || msg=""
   set -- --es message "$msg" --es weather "$(weather)" --es battery "電量 $cap% $st" --es holiday "$(holiday)" --es r7 "$r7" --ei streak $streak
   [ -n "$title" ] && set -- "$@" --es title "$title" --es body "$body" --es time "$(date +%H:%M)"
-  [ -f $D/dash ] && set -- "$@" --ez standby true
+  [ -f $D/dash ] && set -- "$@" --ez standby true --ei cap $cap
+  dm=$(cat $D/dash 2>/dev/null); case "$dm" in ""|*[!0-9]*) dm=0 ;; esac
+  if [ "$dm" -gt 0 ] && [ "$st" != 未充電 ]; then set -- "$@" --es next "$(date -d @$((now + dm * 60)) +%H:%M)"; else set -- "$@" --es next ""; fi
   am broadcast -n tw.momotune/.HaCardWidget -a tw.momotune.HA_CARD "$@" >/dev/null 2>&1
   [ -f $D/dash ] && standby
 }

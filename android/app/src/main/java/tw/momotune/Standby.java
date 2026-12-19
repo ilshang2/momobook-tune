@@ -44,8 +44,10 @@ final class Standby {
         String hol = p.getString("holiday", "");
         if (!hol.isEmpty()) { t.setTextSize(46); cv.drawText(hol, W - x - t.measureText(hol), 320, t); }
 
-        // HA 留言：紅底白字橫幅
+        // HA 留言：紅底白字橫幅（電量低時改成充電提醒）
         String msg = p.getString("message", "");
+        String batS = p.getString("battery", "");
+        if (p.getInt("cap", 100) < 20 && batS.contains("未充電")) msg = "電量 " + p.getInt("cap", 100) + "%，請充電";
         float shift = 0;
         if (!msg.isEmpty()) {
             Paint band = new Paint(); band.setColor(ACCENT);
@@ -104,6 +106,8 @@ final class Standby {
         // 底部
         t.setTypeface(Typeface.DEFAULT); t.setTextSize(44);
         String upd = String.format("待機畫面 %02d:%02d 更新", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE));
+        String next = p.getString("next", "");
+        if (!next.isEmpty()) upd += "，下次 " + next;
         String bat = p.getString("battery", "");
         line(cv, H - 150);
         cv.drawText(upd, x, H - 80, t);
