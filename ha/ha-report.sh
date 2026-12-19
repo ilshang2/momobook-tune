@@ -92,12 +92,28 @@ weather() {
 # 待機儀表板：momotune 畫好的 PNG 複製到 hwcomposer 讀的待機圖位置
 # 書封模式用：HyRead 記下的「最後閱讀封面」複製給 momotune（App 讀不到別的 App 的資料夾）
 cover() {
-  f=$(sed -n 's:.*<string name="LastReadCover">\(.*\)</string>.*:\1:p' /data/data/com.hyread.reader.v3/shared_prefs/HIBERNATE_PIC.xml 2>/dev/null)
-  dst=/data/data/tw.momotune/files/cover.jpg
-  [ -n "$f" ] && [ -s "$f" ] || return
-  cmp -s "$f" $dst && return
-  cp "$f" $dst.tmp && mv $dst.tmp $dst
-  chown $(stat -c %u:%g /data/data/tw.momotune/files) $dst; chmod 600 $dst
+  F=/data/data/tw.momotune/files; own=$(stat -c %u:%g $F)
+  # HyRead：最後閱讀封面；mtime 設成 HyRead 寫下它的時間，App 用來和 momo 比誰比較新
+  pf=/data/data/com.hyread.reader.v3/shared_prefs/HIBERNATE_PIC.xml
+  f=$(sed -n 's:.*<string name="LastReadCover">\(.*\)</string>.*:\1:p' $pf 2>/dev/null)
+  if [ -n "$f" ] && [ -s "$f" ] && ! cmp -s "$f" $F/cover.jpg; then
+    cp "$f" $F/cover.tmp && mv $F/cover.tmp $F/cover.jpg; chown $own $F/cover.jpg; chmod 600 $F/cover.jpg
+  fi
+  [ -f $F/cover.jpg ] && touch -r $pf $F/cover.jpg
+  # momoBOOK Reader：書櫃資料庫複本給 App 查（裝置上沒有 sqlite3）
+  db=/data/data/com.moan.momoeinkreader/databases/mybook-room.db
+  if [ -f $db ]; then
+    for x in "" -wal; do [ -f $db$x ] && ! cmp -s $db$x $F/momo.db$x && cp $db$x $F/momo.db$x && chown $own $F/momo.db$x && chmod 600 $F/momo.db$x; done
+  fi
+  # App 查到的 momo 封面路徑（本機檔或網址）→ 複製／下載成 cover_momo.jpg
+  p=$(cat $F/momo_cover_path 2>/dev/null)
+  case "$p" in
+    /*) [ -s "$p" ] && ! cmp -s "$p" $F/cover_momo.jpg && cp "$p" $F/cover_momo.jpg ;;
+    http*) [ "$(cat $F/cover_momo.src 2>/dev/null)" = "$p" ] && [ -s $F/cover_momo.jpg ] || {
+             /data/adb/magisk/busybox wget -q -T 20 -O $F/cover_momo.tmp "$p" && mv $F/cover_momo.tmp $F/cover_momo.jpg && echo "$p" > $F/cover_momo.src; } ;;
+  esac
+  [ -f $F/cover_momo.jpg ] && { chown $own $F/cover_momo.jpg; chmod 600 $F/cover_momo.jpg; }
+  return 0
 }
 
 standby() {

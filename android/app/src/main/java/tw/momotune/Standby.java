@@ -34,7 +34,7 @@ final class Standby {
         int x = 80;
 
         Calendar now = Calendar.getInstance();
-        File cover = new File(c.getFilesDir(), "cover.jpg");
+        File cover = pickCover(c);
         Bitmap cb = "cover".equals(p.getString("style", "")) && cover.length() > 0
                 ? android.graphics.BitmapFactory.decodeFile(cover.getPath()) : null;
         if (cb != null) { coverPage(cv, t, bold, p, now, cb); cb.recycle(); return save(c, b); }
@@ -149,6 +149,33 @@ final class Standby {
         cv.drawText(left, x, barTop + 190, t);
         t.setColor(Color.BLACK);
         if (!bat.isEmpty()) cv.drawText(bat, W - x - t.measureText(bat), barTop + 190, t);
+    }
+
+    /**
+     * 書封模式要用哪本書：HyRead 的最後閱讀封面（檔案時間＝HyRead 記下的時間），
+     * 或 momoBOOK Reader 書櫃資料庫裡 lastReadTime 最新的那本（腳本把資料庫複本放在 files/momo.db）。
+     */
+    static File pickCover(Context c) {
+        File dir = c.getFilesDir(), hy = new File(dir, "cover.jpg");
+        long hyT = hy.length() > 0 ? hy.lastModified() : 0;
+        File db = new File(dir, "momo.db");
+        if (!db.exists()) return hy;
+        try (android.database.sqlite.SQLiteDatabase d = android.database.sqlite.SQLiteDatabase.openDatabase(db.getPath(), null,
+                android.database.sqlite.SQLiteDatabase.OPEN_READWRITE);
+             android.database.Cursor q = d.rawQuery("SELECT coverPath, cover, lastReadTime FROM Book WHERE lastReadTime > 0 ORDER BY lastReadTime DESC LIMIT 1", null)) {
+            if (!q.moveToFirst()) return hy;
+            String path = q.getString(0);
+            if (path == null || path.isEmpty()) path = q.getString(1);
+            long t = q.getLong(2);
+            if (t > 0 && t < 100_000_000_000L) t *= 1000; // 秒 → 毫秒
+            if (path != null && !path.isEmpty()) {
+                try (FileOutputStream o = new FileOutputStream(new File(dir, "momo_cover_path"))) { o.write(path.getBytes("UTF-8")); }
+            }
+            File m = new File(dir, "cover_momo.jpg");
+            return t > hyT && m.length() > 0 ? m : hy;
+        } catch (Exception e) {
+            return hy;
+        }
     }
 
     private static File save(Context c, Bitmap b) throws Exception {

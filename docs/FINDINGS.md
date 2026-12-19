@@ -308,7 +308,7 @@ log 會出現 `cr_CommandLine: COMMAND-LINE FLAGS: [_, --disable-features=Partit
 ## 19. 閱讀 App 的「最後閱讀」資料（2026-12-19）
 
 - **HyRead**：`shared_prefs/HIBERNATE_PIC.xml` 的 `LastReadCover` 是最後閱讀那本書的封面檔（`files/HyReader3/<圖書館>/<帳號雜湊>/<書號>_EPUB/HYWEB/Cover/sleepCover.jpg`，約 400×410）。HyRead 自己用它當休眠封面，momotune 的「書封」待機樣式也拿它來用。
-- **momoBOOK Reader**：`databases/mybook-room.db` 的 `Book` 表有 `title`、`coverPath`、`lastReadTime`、`readPercent`，之後買了書可以用同樣方式接進書封模式（裝置上沒有 sqlite3，要由 App 用 SQLiteDatabase 讀複本）。
+- **momoBOOK Reader**：`databases/mybook-room.db` 的 `Book` 表有 `title`、`coverPath`、`lastReadTime`、`readPercent`，已接進書封模式（裝置上沒有 sqlite3，由 App 用 SQLiteDatabase 讀腳本複製的複本）；目前書櫃是空的，只用假資料驗證過。
 - 這些資料夾裡同時有圖書館帳號檔名，回報腳本只讀封面路徑那一行，不讀其他檔案、也不上傳。
 
 ## 20. KOReader 繁中字型不用另外下載（2026-12-19）
