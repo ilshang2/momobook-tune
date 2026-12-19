@@ -16,6 +16,10 @@ momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒�
 
 > English: a no-root app and adb script for the momoBOOK colour e-reader (Moaan firmware, RK3566, colour e-paper). It exposes Moaan's hidden per-app e-ink settings: refresh (GC16/DU), DPI and full-refresh interval, with exact restore. docs/FINDINGS.md covers how the colour HWC differs from the InkPalm (sys.eink.mode is overridden; only GC16 and DU are reachable; refresh_type 4 freezes the panel).
 
+## 從開箱開始改機
+
+還沒改機？[docs/GUIDE.md](docs/GUIDE.md) 是從全新開箱到 root、第三方書城、中文語言包、效能與 momotune 的完整流程，每一步都有過關條件和實際踩過的坑。用 AI 助理協助改機的話，讓它先讀 [AGENTS.md](AGENTS.md)。
+
 ## 重點發現
 
 - **翻頁加速快 31%**：翻頁時 GPU 要合成畫面再做彩色轉換（RKCFA），CPU 也要排版，但調速器來不及升頻。把 CPU 最低頻率拉到 1104 MHz、GPU 拉到 600 MHz——這兩個頻率仍在最低電壓檔，不用升壓——翻頁開始刷新從 383 降到 263 ms。`momotune.sh fast on`（需 root，見 `docs/FINDINGS.md` 第 8 節）
