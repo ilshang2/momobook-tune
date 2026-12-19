@@ -24,15 +24,24 @@ public class DashAlarm extends BroadcastReceiver {
             c.getSharedPreferences("dash", Context.MODE_PRIVATE).edit().putInt("minutes", min).apply();
         } else if (FIRE.equals(i.getAction())) {
             min = c.getSharedPreferences("dash", Context.MODE_PRIVATE).getInt("minutes", 0);
-            PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
-            pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "momotune:dash").acquire(45_000);
-            try (FileOutputStream o = new FileOutputStream(new File(c.getFilesDir(), "alarm_tick"))) {
-                o.write(String.valueOf(System.currentTimeMillis() / 1000).getBytes());
-            } catch (Exception ignored) {}
+            // 沒接電源（也沒設 dash_always）就只排下一次，不留 45 秒喚醒鎖：
+            // 腳本只在充電時重畫，用電池時每 30 分鐘醒 45 秒一天會白白多醒 36 分鐘
+            if (plugged(c) || new File(c.getFilesDir(), "dash_always").exists()) {
+                PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+                pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "momotune:dash").acquire(45_000);
+                try (FileOutputStream o = new FileOutputStream(new File(c.getFilesDir(), "alarm_tick"))) {
+                    o.write(String.valueOf(System.currentTimeMillis() / 1000).getBytes());
+                } catch (Exception ignored) {}
+            }
         } else { // 開機、App 更新後（兩者都會清掉鬧鐘）
             min = c.getSharedPreferences("dash", Context.MODE_PRIVATE).getInt("minutes", 0);
         }
         schedule(c, min);
+    }
+
+    static boolean plugged(Context c) {
+        Intent b = c.registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        return b != null && b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
     }
 
     static void schedule(Context c, int min) {

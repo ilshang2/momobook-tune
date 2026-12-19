@@ -60,6 +60,9 @@ card() {
   set -- --es r30 "$r30" --es message "$msg" --es weather "$(weather)" --es battery "電量 $cap% $st$est" --es holiday "$(holiday)" --es r7 "$r7" --ei streak $streak
   [ -n "$title" ] && set -- "$@" --es title "$title" --es body "$body" --es time "$(date +%H:%M)"
   [ -f $D/dash ] && cover && :
+  # 「沒接電源也重畫」旗標同步給 App（App 讀不到 /data/adb）
+  F=/data/data/tw.momotune/files/dash_always
+  if [ -f $D/dash_always ]; then [ -f $F ] || { touch $F; chown $(stat -c %u:%g /data/data/tw.momotune/files) $F; }; else rm -f $F; fi
   [ -f $D/dash ] && set -- "$@" --ez standby true --ei cap $cap
   dm=$(cat $D/dash 2>/dev/null); case "$dm" in ""|*[!0-9]*) dm=0 ;; esac
   if [ "$dm" -gt 0 ] && [ "$st" != 未充電 ]; then set -- "$@" --es next "$(date -d @$((now + dm * 60)) +%H:%M)"; else set -- "$@" --es next ""; fi
