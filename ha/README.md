@@ -56,3 +56,23 @@ adb shell su -c 'rm -rf /data/adb/momobook-ha /data/adb/service.d/momobook-ha.sh
 javac --release 8 -encoding UTF-8 -d out HaPost.java
 d8 --min-api 24 --output . out/*.class    # 產生 classes.dex，改名成 hapost.dex
 ```
+
+## 桌面狀態卡（選用）
+
+momotune 0.4.0 起附「HA 狀態卡」桌面小工具，可以把 HA 裡任何實體（例如畜舍溫溼度、CO₂）顯示在 molauncher 的小工具欄。App 本身不連網、不存權杖；由上面的 `ha-report.sh` 每 5 分鐘讀 HA，再用 `am broadcast` 把文字送給小工具。
+
+1. 在 `/data/adb/momobook-ha/card` 寫要顯示的實體（只有 root 讀得到）：
+
+   ```
+   title=畜舍
+   溫度|sensor.xxx_temperature|1
+   濕度|sensor.xxx_humidity|0
+   CO₂|sensor.xxx_co2|0
+   風扇|input_boolean.xxx_fan|on=運轉;off=停止
+   ```
+
+   每行 `標籤|entity_id|格式`：格式是數字代表小數位數（自動加上 HA 的單位），`on=…;off=…` 代表把狀態換成文字。兩個一行排成左右兩欄。
+2. molauncher 小工具欄按「更換」選「HA 狀態卡」。若跳不出來，先 `adb shell appwidget grantbind --package local.momobook.dashboard`。
+3. 讀取用的是同一個 `hapost.dex`：只給 entity_id、不給 JSON 時改成 GET。
+
+> 注意：在 Windows 上編輯 `ha-report.sh` 要保持 LF 換行，CRLF 會讓閱讀器的 mksh 回報 `syntax error: unexpected 'in'`。

@@ -13,5 +13,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver android:name=".HaCardWidget" android:label="HA 狀態卡" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="tw.momotune.HA_CARD" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ha_card_info" />
+        </receiver>
     </application>
 </manifest>
