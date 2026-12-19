@@ -57,7 +57,7 @@ card() {
   msg=$(echo "$mj" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
   case "$msg" in unknown|unavailable|"$msgent 404"*) msg="" ;; esac
   echo "$mj" | grep -q '"state"' || msg=""
-  set -- --es r30 "$r30" --es message "$msg" --es weather "$(weather)" --es battery "電量 $cap% $st" --es holiday "$(holiday)" --es r7 "$r7" --ei streak $streak
+  set -- --es r30 "$r30" --es message "$msg" --es weather "$(weather)" --es battery "電量 $cap% $st$est" --es holiday "$(holiday)" --es r7 "$r7" --ei streak $streak
   [ -n "$title" ] && set -- "$@" --es title "$title" --es body "$body" --es time "$(date +%H:%M)"
   [ -f $D/dash ] && set -- "$@" --ez standby true --ei cap $cap
   dm=$(cat $D/dash 2>/dev/null); case "$dm" in ""|*[!0-9]*) dm=0 ;; esac
@@ -95,6 +95,19 @@ standby() {
 }
 
 # 閱讀時間：螢幕亮著、前景是閱讀 App 時，把兩輪之間的秒數記到 $D/read/日期
+# 拔掉電源後記下起點（時間 電量），經過 6 小時且掉 2% 以上就估每天耗電與剩餘天數；一充電就重來
+drain() {
+  est=""; days=null
+  if [ "$st" != 未充電 ]; then rm -f $D/drain; return; fi
+  [ -f $D/drain ] || echo "$now $cap" > $D/drain
+  read t0 c0 < $D/drain
+  dt=$((now - t0)); dc=$((c0 - cap))
+  if [ $dt -ge 21600 ] && [ $dc -ge 2 ]; then
+    days=$((cap * dt / (dc * 86400)))
+    est="，約可用 $days 天"
+  fi
+}
+
 READAPPS=" com.hyread.reader.v3 tw.ebookservice.voler tw.edu.nlpi.reader com.readmoo.mooreader.v2 com.moan.momoeinkreader org.koreader.launcher org.koreader.launcher.fdroid "
 track() {
   mkdir -p $D/read
@@ -172,6 +185,7 @@ while true; do
   case "$(cat $B/status)" in
     Charging) st=充電中 ;; Full) st=已充滿 ;; Discharging|"Not charging") st=未充電 ;; *) st=$(cat $B/status) ;;
   esac
+  drain
   temp=$(( $(cat $B/temp) / 10 ))
   mv=$(( $(cat $B/voltage_now) / 1000 ))
   if dumpsys power 2>/dev/null | grep -q "mWakefulness=Awake"; then scr=on; else scr=off; fi
@@ -181,7 +195,7 @@ while true; do
   today_min=$(( $(cat $D/read/$(date +%Y-%m-%d) 2>/dev/null || echo 0) / 60 ))
   rssi=$(awk '/wlan0/ {gsub("\\.","",$4); print $4}' /proc/net/wireless)
 
-  post sensor.momobook_battery "{\"state\":\"$cap\",\"attributes\":{\"friendly_name\":\"momoBOOK 電量\",\"unit_of_measurement\":\"%\",\"device_class\":\"battery\",\"state_class\":\"measurement\",\"charging\":\"$st\",\"temperature_c\":$temp,\"voltage_mv\":$mv}}"
+  post sensor.momobook_battery "{\"state\":\"$cap\",\"attributes\":{\"friendly_name\":\"momoBOOK 電量\",\"unit_of_measurement\":\"%\",\"device_class\":\"battery\",\"state_class\":\"measurement\",\"charging\":\"$st\",\"temperature_c\":$temp,\"voltage_mv\":$mv,\"days_left\":$days}}"
   post binary_sensor.momobook_screen "{\"state\":\"$scr\",\"attributes\":{\"friendly_name\":\"momoBOOK 螢幕\",\"icon\":\"mdi:book-open-page-variant\"}}"
   post sensor.momobook_app "{\"state\":\"$app\",\"attributes\":{\"friendly_name\":\"momoBOOK 目前 App\",\"package\":\"$pkg\",\"icon\":\"mdi:book-open-variant\"}}"
   reading
