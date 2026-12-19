@@ -116,8 +116,9 @@ public class Transfer extends Service {
                     String first = text.trim().split("\n", 2)[0].replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f]", "").trim();
                     if (first.length() > 20) first = first.substring(0, 20);
                     DIR.mkdirs();
-                    File f = unique((first.isEmpty() ? "筆記" : first) + ".txt");
-                    try (OutputStream o = new FileOutputStream(f)) { o.write(text.getBytes(StandardCharsets.UTF_8)); }
+                    String title = first.isEmpty() ? "筆記" : first;
+                    File f = unique(title + ".epub");
+                    try (OutputStream o = new FileOutputStream(f)) { o.write(Epub.make(title, text)); }
                     reply(out, 200, "已存成：" + f.getName());
                 }
                 return;
@@ -252,7 +253,7 @@ public class Transfer extends Service {
                 + "<p><input type=file name=f multiple accept='.epub,.pdf,.txt,.mobi,.azw3,.cbz,.fb2,.djvu' style='font-size:20px'></p>"
                 + "<p><button style='font-size:24px;padding:.4em 1.5em'>傳送</button> <span id=s></span></p></form>"
                 + "<h2>傳一段文字</h2><form method=post onsubmit=\"this.action='/text?pin='+encodeURIComponent(document.forms[0].p.value)\">"
-                + "<textarea name=t rows=6 style='width:100%;font-size:18px' placeholder='貼上文章或筆記，存成 .txt'></textarea>"
+                + "<textarea name=t rows=6 style='width:100%;font-size:18px' placeholder='貼上文章或筆記，會變成一本 EPUB 電子書（第一行當書名）'></textarea>"
                 + "<p><button style='font-size:20px'>存到閱讀器</button>（驗證碼用上面那一格）</p></form>"
                 + "<p>檔案會放在閱讀器的 <b>/sdcard/Books</b>，用 KOReader 或 momoBOOK「本機書」開啟。</p>"
                 + "<h2>已經在閱讀器上的檔案</h2><ul>" + list + "</ul>";
