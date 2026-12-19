@@ -110,6 +110,17 @@ public class MainActivity extends Activity {
         root.addView(drow);
         note("螢幕關閉時顯示日期、農曆、天氣、HA 狀態卡、今日閱讀時間。使用中每 5 分鐘更新；「立架」在接著電源時每 30 分鐘自動叫醒重畫一次（會閃一下）。需要先裝好 ha/ 的回報腳本。");
 
+        section("每日閱讀目標");
+        int goal = getSharedPreferences("hacard", MODE_PRIVATE).getInt("goal", 30);
+        LinearLayout gl = hrow();
+        for (int gv : new int[]{0, 15, 30, 60}) gl.addView(choice(gv == 0 ? "不設" : gv + " 分", goal == gv, () -> {
+            getSharedPreferences("hacard", MODE_PRIVATE).edit().putInt("goal", gv).commit();
+            sendBroadcast(new Intent(this, HaCardWidget.class).setAction(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE));
+            render();
+        }));
+        root.addView(gl);
+        note("桌面小工具與待機儀表板會顯示今天讀了多久、有沒有達成目標（閱讀時間由 ha/ 回報腳本統計）。");
+
         section("實體按鍵與手勢（需 root）");
         boolean kOn = Root.feature(this, "keys"), gOn = Root.feature(this, "gesture");
         LinearLayout krow = hrow();

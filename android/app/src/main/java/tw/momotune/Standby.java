@@ -86,7 +86,7 @@ final class Standby {
 
         // 閱讀
         String r7 = p.getString("r7", "");
-        if (!r7.isEmpty()) y = reading(cv, t, bold, r7, p.getInt("streak", 0), y + 105);
+        if (!r7.isEmpty()) y = reading(cv, t, bold, r7, p.getInt("streak", 0), p.getInt("goal", 30), y + 105);
 
         // 底部
         t.setTypeface(Typeface.DEFAULT); t.setTextSize(44);
@@ -106,11 +106,11 @@ final class Standby {
     }
 
     /** 今日閱讀分鐘、連續天數、近 7 天長條圖（今天用強調色）。 */
-    private static float reading(Canvas cv, Paint t, Typeface bold, String r7, int streak, float y) {
+    private static float reading(Canvas cv, Paint t, Typeface bold, String r7, int streak, int goal, float y) {
         int x = 80;
         String[] parts = r7.split(",");
         int[] m = new int[parts.length];
-        int max = 30, week = 0;
+        int max = Math.max(30, goal), week = 0;
         for (int i = 0; i < parts.length; i++) {
             try { m[i] = Integer.parseInt(parts[i].trim()); } catch (NumberFormatException e) { m[i] = 0; }
             max = Math.max(max, m[i]); week += m[i];
@@ -118,7 +118,15 @@ final class Standby {
         Paint bar = new Paint(); bar.setColor(ACCENT);
         cv.drawRect(x, y - 62, x + 16, y + 4, bar);
         t.setColor(Color.BLACK); t.setTypeface(bold); t.setTextSize(64);
-        cv.drawText("今日閱讀 " + fmt(m[m.length - 1]), x + 40, y, t);
+        int today = m[m.length - 1];
+        String head = "今日閱讀 " + fmt(today);
+        cv.drawText(head, x + 40, y, t);
+        if (goal > 0) {
+            t.setTypeface(Typeface.DEFAULT); t.setTextSize(40);
+            String g = today >= goal ? "達成 " + goal + " 分目標" : "目標 " + goal + " 分";
+            float gx = x + 40 + measure(t, bold, 64, head) + 24;
+            cv.drawText(g, gx, y - 4, t);
+        }
         t.setTypeface(Typeface.DEFAULT); t.setTextSize(44);
         String sub = "近 7 天 " + fmt(week) + (streak > 1 ? "　連續 " + streak + " 天" : "");
         cv.drawText(sub, W - x - t.measureText(sub), y, t);
@@ -127,6 +135,12 @@ final class Standby {
         Calendar d = Calendar.getInstance();
         d.add(Calendar.DAY_OF_MONTH, -(m.length - 1));
         Paint gray = new Paint(); gray.setColor(Color.rgb(90, 90, 90));
+        if (goal > 0) {
+            Paint dash = new Paint(); dash.setColor(Color.BLACK); dash.setStrokeWidth(3);
+            dash.setPathEffect(new android.graphics.DashPathEffect(new float[]{18, 12}, 0));
+            float gy = top + h - h * goal / max;
+            cv.drawLine(x, gy, W - x, gy, dash);
+        }
         for (int i = 0; i < m.length; i++) {
             float bh = m[i] == 0 ? 4 : Math.max(10, h * m[i] / max);
             float l = x + i * bw + bw * 0.18f, r = x + (i + 1) * bw - bw * 0.18f;
@@ -139,6 +153,14 @@ final class Standby {
         }
         t.setColor(Color.BLACK);
         return top + h + 60;
+    }
+
+    private static float measure(Paint t, Typeface tf, float size, String s) {
+        Typeface old = t.getTypeface(); float os = t.getTextSize();
+        t.setTypeface(tf); t.setTextSize(size);
+        float w = t.measureText(s);
+        t.setTypeface(old); t.setTextSize(os);
+        return w;
     }
 
     private static String fmt(int min) {
