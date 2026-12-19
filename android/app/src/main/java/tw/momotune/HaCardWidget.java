@@ -20,7 +20,7 @@ public class HaCardWidget extends AppWidgetProvider {
     @Override public void onReceive(Context c, Intent i) {
         if (ACTION.equals(i.getAction())) {
             SharedPreferences.Editor e = c.getSharedPreferences("hacard", Context.MODE_PRIVATE).edit();
-            for (String k : new String[]{"title", "body", "time", "weather", "battery", "holiday", "r7"}) if (i.hasExtra(k)) e.putString(k, i.getStringExtra(k));
+            for (String k : new String[]{"title", "body", "time", "weather", "battery", "holiday", "r7", "message"}) if (i.hasExtra(k)) e.putString(k, i.getStringExtra(k));
             if (i.hasExtra("streak")) e.putInt("streak", i.getIntExtra("streak", 0));
             e.commit();
             if (i.getBooleanExtra("standby", false)) {
@@ -45,7 +45,17 @@ public class HaCardWidget extends AppWidgetProvider {
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         SharedPreferences p = c.getSharedPreferences("hacard", Context.MODE_PRIVATE);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.ha_card);
-        v.setTextViewText(R.id.title, p.getString("title", "HA 狀態卡"));
+        String msg = p.getString("message", "");
+        if (msg.isEmpty()) {
+            v.setTextViewText(R.id.title, p.getString("title", "HA 狀態卡"));
+        } else {
+            android.text.SpannableStringBuilder t = new android.text.SpannableStringBuilder(p.getString("title", "HA 狀態卡") + "　");
+            int st = t.length();
+            t.append("📌 ").append(msg);
+            t.setSpan(new android.text.style.ForegroundColorSpan(0xFFC82828), st, t.length(), 0);
+            t.setSpan(new android.text.style.RelativeSizeSpan(0.8f), st, t.length(), 0);
+            v.setTextViewText(R.id.title, t);
+        }
         // body 每行用 | 分隔，一行裡用兩個全形空白分成左右兩欄，分別放進兩個 TextView 才會對齊
         android.text.SpannableStringBuilder left = new android.text.SpannableStringBuilder(), right = new android.text.SpannableStringBuilder();
         for (String line : p.getString("body", "等待閱讀器送來第一筆資料（最多 5 分鐘）").split("\\|")) {

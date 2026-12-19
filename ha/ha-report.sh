@@ -51,7 +51,13 @@ card() {
   [ -n "$row" ] && body="$body${body:+|}$row"
   [ $ok = 1 ] || title=""
   reading
-  set -- --es weather "$(weather)" --es battery "電量 $cap% $st" --es holiday "$(holiday)" --es r7 "$r7" --ei streak $streak
+  # HA 留言：如果 HA 有 input_text.momobook_message（或 card 檔裡 message= 指定的實體），非空就顯示在最上面
+  msgent=$(tr -d '\r' < $CARD | grep '^message=' | head -1 | cut -d= -f2); [ -n "$msgent" ] || msgent=input_text.momobook_message
+  mj=$(CLASSPATH=$D/hapost.dex app_process /system/bin HaPost $D "$msgent" </dev/null 2>/dev/null)
+  msg=$(echo "$mj" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
+  case "$msg" in unknown|unavailable|"$msgent 404"*) msg="" ;; esac
+  echo "$mj" | grep -q '"state"' || msg=""
+  set -- --es message "$msg" --es weather "$(weather)" --es battery "電量 $cap% $st" --es holiday "$(holiday)" --es r7 "$r7" --ei streak $streak
   [ -n "$title" ] && set -- "$@" --es title "$title" --es body "$body" --es time "$(date +%H:%M)"
   [ -f $D/dash ] && set -- "$@" --ez standby true
   am broadcast -n tw.momotune/.HaCardWidget -a tw.momotune.HA_CARD "$@" >/dev/null 2>&1

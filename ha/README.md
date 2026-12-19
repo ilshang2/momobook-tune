@@ -85,3 +85,7 @@ momoBOOK 螢幕關閉時，hwcomposer 會把 `persist.sys.mogu.wallpaper` 指到
 - `dash` 的內容是「立架模式」分鐘數：大於 0 時 momotune 用 AlarmManager 每 N 分鐘叫醒閱讀器 45 秒，腳本更新資料後開關螢幕一次讓待機圖重畫；只在接著電源時重畫（`dash_always` 檔案存在則不限）。
 - 閱讀時間：螢幕亮著、前景是閱讀 App（HyRead、台灣雲端書庫、iLib、讀墨、momoBOOK、KOReader）時，把兩輪之間的秒數累加到 `read/日期`，也送到 HA 的 `sensor.momobook_reading_today`（分鐘）。
 - 改回原廠待機圖：`resetprop -p --delete persist.sys.mogu.wallpaper`，刪掉 `dash`。
+
+## HA 留言（選用）
+
+在 HA 建一個文字輔助實體 `input_text.momobook_message`（或在 card 檔加一行 `message=其他實體`），內容非空時，小工具標題旁與待機圖上方會出現紅色留言，例如「記得幫火雞換水」；清空就消失。閱讀器使用中 5 分鐘內、立架模式下 30 分鐘內更新。

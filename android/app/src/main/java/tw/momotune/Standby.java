@@ -44,9 +44,22 @@ final class Standby {
         String hol = p.getString("holiday", "");
         if (!hol.isEmpty()) { t.setTextSize(46); cv.drawText(hol, W - x - t.measureText(hol), 320, t); }
 
+        // HA 留言：紅底白字橫幅
+        String msg = p.getString("message", "");
+        float shift = 0;
+        if (!msg.isEmpty()) {
+            Paint band = new Paint(); band.setColor(ACCENT);
+            cv.drawRect(0, 350, W, 440, band);
+            t.setTypeface(bold); t.setTextSize(60); t.setColor(Color.WHITE);
+            String m = msg.length() > 22 ? msg.substring(0, 21) + "…" : msg;
+            cv.drawText(m, x, 418, t);
+            t.setColor(Color.BLACK);
+            shift = 90;
+        }
+
         // 天氣
         String wx = p.getString("weather", "");
-        float y = 430;
+        float y = 430 + shift;
         if (!wx.isEmpty()) {
             t.setTextSize(60); t.setTypeface(bold);
             cv.drawText(wx, x, y, t);
@@ -72,7 +85,7 @@ final class Standby {
             y += 50;
             Paint box = new Paint(Paint.ANTI_ALIAS_FLAG); box.setStyle(Paint.Style.STROKE); box.setStrokeWidth(5); box.setColor(Color.BLACK);
             String[] lines = body.isEmpty() ? new String[0] : body.split("\\|");
-            float rowH = 100, top = y, bottom = top + 40 + rowH * Math.max(lines.length, 1);
+            float rowH = shift > 0 ? 92 : 100, top = y, bottom = top + 40 + rowH * Math.max(lines.length, 1);
             cv.drawRoundRect(new RectF(x, top, W - x, bottom), 28, 28, box);
             float ry = top + 40 + 70;
             for (String line : lines) {
@@ -86,7 +99,7 @@ final class Standby {
 
         // 閱讀
         String r7 = p.getString("r7", "");
-        if (!r7.isEmpty()) y = reading(cv, t, bold, r7, p.getInt("streak", 0), p.getInt("goal", 30), y + 105);
+        if (!r7.isEmpty()) y = reading(cv, t, bold, r7, p.getInt("streak", 0), p.getInt("goal", 30), y + 105, shift > 0 ? 110 : 140);
 
         // 底部
         t.setTypeface(Typeface.DEFAULT); t.setTextSize(44);
@@ -106,7 +119,7 @@ final class Standby {
     }
 
     /** 今日閱讀分鐘、連續天數、近 7 天長條圖（今天用強調色）。 */
-    private static float reading(Canvas cv, Paint t, Typeface bold, String r7, int streak, int goal, float y) {
+    private static float reading(Canvas cv, Paint t, Typeface bold, String r7, int streak, int goal, float y, float h) {
         int x = 80;
         String[] parts = r7.split(",");
         int[] m = new int[parts.length];
@@ -131,7 +144,7 @@ final class Standby {
         String sub = "近 7 天 " + fmt(week) + (streak > 1 ? "　連續 " + streak + " 天" : "");
         cv.drawText(sub, W - x - t.measureText(sub), y, t);
 
-        float top = y + 70, h = 140, bw = (W - 2 * x) / (float) m.length;
+        float top = y + 70, bw = (W - 2 * x) / (float) m.length;
         Calendar d = Calendar.getInstance();
         d.add(Calendar.DAY_OF_MONTH, -(m.length - 1));
         Paint gray = new Paint(); gray.setColor(Color.rgb(90, 90, 90));
