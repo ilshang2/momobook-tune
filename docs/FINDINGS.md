@@ -297,3 +297,9 @@ log 會出現 `cr_CommandLine: COMMAND-LINE FLAGS: [_, --disable-features=Partit
 ## 17. 觸控晶片支援關螢幕手勢（未啟用）
 
 觸控 `fts_ts`（FocalTech，i2c 1-0038）的 input 裝置宣告了 `KEY_W/E/U/O/S/L/Z/C/V/M` 與上下左右，sysfs 有 `fts_gesture_mode`（預設 Off）、`fts_gesture_buf`。理論上可以在螢幕關閉時畫字母喚醒或開指定 App。
+
+## 18. 沒有內建喇叭；原廠下拉面板不支援自訂磚（2026-12-19）
+
+- 原廠控制面板的音量列寫「需要連接外部設備收聽哦」：雖然 `pm list features` 有 `audio.output`、`dumpsys audio` 也列 speaker，實際沒有喇叭，朗讀要接藍牙耳機。
+- 原廠 SystemUI 下拉面板是自己畫的，`sysui_qs_tiles` 加 `custom(套件/.TileService)` 不會顯示（只認內建的 wifi、bt、refresh、refreshmode、rotation、savebattery、clearmem、colormode、settings）。
+- 螢幕預設 30 分鐘才自動關（`screen_off_timeout=1800000`），所以閱讀時間統計只算到最後一次觸控／翻頁後 5 分鐘（`dumpsys power` 的 `mLastUserActivityTime … ms ago`）。

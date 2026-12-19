@@ -99,6 +99,11 @@ track() {
   case "$READAPPS" in *" $1 "*) ;; *) return ;; esac
   [ "$2" = on ] || return
   e=$3; [ "$e" -gt 600 ] && e=600
+  # 放著沒動不算：只算到最後一次觸控／翻頁後 5 分鐘（螢幕要 30 分鐘才自動關）
+  idle=$(dumpsys power 2>/dev/null | grep -m1 "mLastUserActivityTime=" | sed 's/.*(\([0-9]*\) ms ago).*/\1/')
+  case "$idle" in ""|*[!0-9]*) idle=0 ;; esac
+  idle=$((idle / 1000))
+  if [ $idle -gt 300 ]; then e=$((e - (idle - 300))); [ $e -lt 0 ] && e=0; fi
   f=$D/read/$(date +%Y-%m-%d); s=$(cat $f 2>/dev/null || echo 0); echo $((s + e)) > $f
 }
 
