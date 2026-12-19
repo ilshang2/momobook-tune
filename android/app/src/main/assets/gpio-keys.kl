@@ -1,0 +1,3 @@
+# momoBOOK 音量鍵改給 momotune-keys.sh 處理（不讓系統直接調音量、跳出音量面板）
+key 114   F11
+key 115   F12

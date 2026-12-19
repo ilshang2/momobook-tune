@@ -49,6 +49,14 @@ public class HaCardWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.body2, right);
         String t = p.getString("time", "");
         v.setTextViewText(R.id.time, t.isEmpty() ? "" : "更新 " + t);
+        String r7 = p.getString("r7", "");
+        if (!r7.isEmpty()) {
+            String[] d = r7.split(",");
+            int today = 0, week = 0;
+            for (int k = 0; k < d.length; k++) { int n = 0; try { n = Integer.parseInt(d[k].trim()); } catch (NumberFormatException ignored) {} week += n; if (k == d.length - 1) today = n; }
+            int streak = p.getInt("streak", 0);
+            v.setTextViewText(R.id.reading, "今日閱讀 " + today + " 分　近 7 天 " + week + " 分" + (streak > 1 ? "　連續 " + streak + " 天" : ""));
+        }
         for (int id : ids) m.updateAppWidget(id, v);
     }
 }

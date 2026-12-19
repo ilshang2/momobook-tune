@@ -110,6 +110,18 @@ public class MainActivity extends Activity {
         root.addView(drow);
         note("螢幕關閉時顯示日期、農曆、天氣、HA 狀態卡、今日閱讀時間。使用中每 5 分鐘更新；「立架」在接著電源時每 30 分鐘自動叫醒重畫一次（會閃一下）。需要先裝好 ha/ 的回報腳本。");
 
+        section("實體按鍵與手勢（需 root）");
+        boolean kOn = Root.feature(this, "keys"), gOn = Root.feature(this, "gesture");
+        LinearLayout krow = hrow();
+        krow.addView(choice("音量鍵翻頁：關", !kOn, () -> feature("keys", false)));
+        krow.addView(choice("開", kOn, () -> feature("keys", true)));
+        root.addView(krow);
+        LinearLayout grow = hrow();
+        grow.addView(choice("關螢幕手勢：關", !gOn, () -> feature("gesture", false)));
+        grow.addView(choice("開", gOn, () -> feature("gesture", true)));
+        root.addView(grow);
+        note("音量鍵翻頁：在閱讀 App 裡音量下＝下一頁、音量上＝上一頁，其他地方照常調音量。\n關螢幕手勢：螢幕關著時畫 O 開 HyRead、畫 M 開 momoBOOK、往上滑回桌面（對應表 /data/adb/momotune-gesture.conf）。");
+
         section("無線傳書");
         LinearLayout trow = hrow();
         trow.addView(choice("關", !Transfer.running, () -> { Transfer.stop(this); sv.postDelayed(this::render, 500); }));
@@ -202,6 +214,16 @@ public class MainActivity extends Activity {
             boolean ok = Root.setFast(this, on);
             runOnUiThread(() -> {
                 Toast.makeText(this, ok ? (on ? "已開啟翻頁加速" : "已關閉翻頁加速") : "沒有 root 權限：請先打開一次 Magisk App，再按一次並選「允許」", Toast.LENGTH_LONG).show();
+                render();
+            });
+        }).start();
+    }
+
+    private void feature(String name, boolean on) {
+        new Thread(() -> {
+            boolean ok = Root.setFeature(this, name, on);
+            runOnUiThread(() -> {
+                Toast.makeText(this, ok ? (on ? "已開啟" : "已關閉") : "沒有 root 權限", Toast.LENGTH_SHORT).show();
                 render();
             });
         }).start();

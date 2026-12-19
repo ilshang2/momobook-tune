@@ -71,6 +71,50 @@ final class Root {
         return ok;
     }
 
+    /** 音量鍵翻頁、關螢幕手勢：腳本放在 assets，開啟時用 root 安裝到 /data/adb/service.d 並立即啟動。 */
+    static boolean feature(Context c, String name) {
+        return c.getSharedPreferences("root", Context.MODE_PRIVATE).getBoolean(name, false);
+    }
+
+    static boolean setFeature(Context c, String name, boolean on) {
+        String tmp;
+        try { tmp = copyAssets(c); } catch (Exception e) { return false; }
+        String sd = "/data/adb/service.d/", kl = "/data/system/devices/keylayout/";
+        String rebind = "echo gpio-keys > /sys/bus/platform/drivers/gpio-keys/unbind; sleep 1; echo gpio-keys > /sys/bus/platform/drivers/gpio-keys/bind; ";
+        String gm = "/sys/devices/platform/fe5a0000.i2c/i2c-1/1-0038/fts_gesture_mode";
+        String cmd;
+        if (name.equals("keys")) {
+            cmd = on
+                ? "mkdir -p " + kl + " && cp " + tmp + "/gpio-keys.kl " + kl + " && chown -R system:system /data/system/devices && chmod 644 " + kl + "gpio-keys.kl && restorecon -R /data/system/devices && "
+                  + "cp " + tmp + "/momotune-keys.sh " + sd + " && chmod 755 " + sd + "momotune-keys.sh && " + rebind
+                  + "(nohup sh " + sd + "momotune-keys.sh >/dev/null 2>&1 &)"
+                : "pkill -f 'service.d/momotune-key[s]'; rm -f " + kl + "gpio-keys.kl " + sd + "momotune-keys.sh; " + rebind + "true";
+        } else if (name.equals("gesture")) {
+            cmd = on
+                ? "cp " + tmp + "/momotune-gesture.sh " + sd + " && chmod 755 " + sd + "momotune-gesture.sh && "
+                  + "{ [ -f /data/adb/momotune-gesture.conf ] || cp " + tmp + "/momotune-gesture.conf /data/adb/; } && "
+                  + "(nohup sh " + sd + "momotune-gesture.sh >/dev/null 2>&1 &)"
+                : "pkill -f 'service.d/momotune-gestur[e]'; rm -f " + sd + "momotune-gesture.sh; echo 0 > " + gm + "; true";
+        } else return false;
+        boolean ok = su(cmd);
+        if (ok) c.getSharedPreferences("root", Context.MODE_PRIVATE).edit().putBoolean(name, on).apply();
+        return ok;
+    }
+
+    private static String copyAssets(Context c) throws java.io.IOException {
+        java.io.File dir = new java.io.File(c.getCacheDir(), "scripts");
+        dir.mkdirs();
+        for (String n : c.getAssets().list("")) {
+            if (!n.contains(".")) continue;
+            try (java.io.InputStream in = c.getAssets().open(n);
+                 java.io.OutputStream o = new java.io.FileOutputStream(new java.io.File(dir, n))) {
+                byte[] b = new byte[8192]; int r;
+                while ((r = in.read(b)) > 0) o.write(b, 0, r);
+            }
+        }
+        return dir.getAbsolutePath();
+    }
+
     private static boolean su(String cmd) {
         try {
             Process p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();

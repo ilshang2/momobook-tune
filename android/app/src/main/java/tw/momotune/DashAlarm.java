@@ -29,7 +29,7 @@ public class DashAlarm extends BroadcastReceiver {
             try (FileOutputStream o = new FileOutputStream(new File(c.getFilesDir(), "alarm_tick"))) {
                 o.write(String.valueOf(System.currentTimeMillis() / 1000).getBytes());
             } catch (Exception ignored) {}
-        } else { // 開機
+        } else { // 開機、App 更新後（兩者都會清掉鬧鐘）
             min = c.getSharedPreferences("dash", Context.MODE_PRIVATE).getInt("minutes", 0);
         }
         schedule(c, min);
