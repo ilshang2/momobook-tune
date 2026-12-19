@@ -310,3 +310,14 @@ log 會出現 `cr_CommandLine: COMMAND-LINE FLAGS: [_, --disable-features=Partit
 - **HyRead**：`shared_prefs/HIBERNATE_PIC.xml` 的 `LastReadCover` 是最後閱讀那本書的封面檔（`files/HyReader3/<圖書館>/<帳號雜湊>/<書號>_EPUB/HYWEB/Cover/sleepCover.jpg`，約 400×410）。HyRead 自己用它當休眠封面，momotune 的「書封」待機樣式也拿它來用。
 - **momoBOOK Reader**：`databases/mybook-room.db` 的 `Book` 表有 `title`、`coverPath`、`lastReadTime`、`readPercent`，之後買了書可以用同樣方式接進書封模式（裝置上沒有 sqlite3，要由 App 用 SQLiteDatabase 讀複本）。
 - 這些資料夾裡同時有圖書館帳號檔名，回報腳本只讀封面路徑那一行，不讀其他檔案、也不上傳。
+
+## 20. KOReader 繁中字型不用另外下載（2026-12-19）
+
+- HyRead 的 `files/` 內附三個 **SIL OFL 1.1** 開源字型（字型檔 name 表 ID 13 已確認）：`source_han_regular.otf`（思源宋體 TC，24 MB）、`jf-openhuninn-2.1.ttf`（粉圓）、`Iansui-Regular.ttf`（芫荽）。同資料夾的華康（DF*）字型是商業授權，不要複製。
+- KOReader（Android）掃描 `/sdcard/fonts` 與 `/sdcard/koreader/fonts`。複製後在 `settings.reader.lua` 加 `["cre_font"] = "Source Han Serif TC",`（KOReader 沒在執行時改，否則離開時會被覆寫）。
+- 預設中文後備字型是 Noto Sans CJK **SC**，「骨、直、角、令」等字是簡體字形；換成思源宋體 TC 後是台灣標準字形。
+- 注意：KOReader 用 MuPDF 開 .txt（下方有裁切圖示），不吃 `cre_font`；EPUB、FB2、HTML 才用 CRE 排版引擎。
+
+```sh
+su -c 'mkdir -p /sdcard/koreader/fonts; cd /data/data/com.hyread.reader.v3/files; cp source_han_regular.otf jf-openhuninn-2.1.ttf Iansui-Regular.ttf /sdcard/koreader/fonts/'
+```
