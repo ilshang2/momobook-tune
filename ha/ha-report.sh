@@ -57,7 +57,7 @@ card() {
   msg=$(echo "$mj" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
   case "$msg" in unknown|unavailable|"$msgent 404"*) msg="" ;; esac
   echo "$mj" | grep -q '"state"' || msg=""
-  set -- --es message "$msg" --es weather "$(weather)" --es battery "電量 $cap% $st" --es holiday "$(holiday)" --es r7 "$r7" --ei streak $streak
+  set -- --es r30 "$r30" --es message "$msg" --es weather "$(weather)" --es battery "電量 $cap% $st" --es holiday "$(holiday)" --es r7 "$r7" --ei streak $streak
   [ -n "$title" ] && set -- "$@" --es title "$title" --es body "$body" --es time "$(date +%H:%M)"
   [ -f $D/dash ] && set -- "$@" --ez standby true --ei cap $cap
   dm=$(cat $D/dash 2>/dev/null); case "$dm" in ""|*[!0-9]*) dm=0 ;; esac
@@ -111,6 +111,11 @@ track() {
 
 # 近 7 天每日閱讀分鐘（逗號分隔，最後一個是今天）與連續閱讀天數
 reading() {
+  r30=""; i=29; sum7=0; sum30=0
+  while [ $i -ge 0 ]; do
+    d=$(date -d @$((now - i * 86400)) +%Y-%m-%d); s=$(cat $D/read/$d 2>/dev/null || echo 0)
+    r30="$r30${r30:+,}$((s / 60))"; sum30=$((sum30 + s / 60)); [ $i -lt 7 ] && sum7=$((sum7 + s / 60)); i=$((i - 1))
+  done
   r7=""; i=6
   while [ $i -ge 0 ]; do
     d=$(date -d @$((now - i * 86400)) +%Y-%m-%d); s=$(cat $D/read/$d 2>/dev/null || echo 0)
@@ -179,7 +184,8 @@ while true; do
   post sensor.momobook_battery "{\"state\":\"$cap\",\"attributes\":{\"friendly_name\":\"momoBOOK 電量\",\"unit_of_measurement\":\"%\",\"device_class\":\"battery\",\"state_class\":\"measurement\",\"charging\":\"$st\",\"temperature_c\":$temp,\"voltage_mv\":$mv}}"
   post binary_sensor.momobook_screen "{\"state\":\"$scr\",\"attributes\":{\"friendly_name\":\"momoBOOK 螢幕\",\"icon\":\"mdi:book-open-page-variant\"}}"
   post sensor.momobook_app "{\"state\":\"$app\",\"attributes\":{\"friendly_name\":\"momoBOOK 目前 App\",\"package\":\"$pkg\",\"icon\":\"mdi:book-open-variant\"}}"
-  post sensor.momobook_reading_today "{\"state\":\"$today_min\",\"attributes\":{\"friendly_name\":\"momoBOOK 今日閱讀\",\"unit_of_measurement\":\"min\",\"state_class\":\"total_increasing\",\"icon\":\"mdi:book-clock\"}}"
+  reading
+  post sensor.momobook_reading_today "{\"state\":\"$today_min\",\"attributes\":{\"friendly_name\":\"momoBOOK 今日閱讀\",\"unit_of_measurement\":\"min\",\"state_class\":\"total_increasing\",\"icon\":\"mdi:book-clock\",\"week_min\":$sum7,\"month_min\":$sum30,\"streak_days\":$streak}}"
   [ -n "$rssi" ] && post sensor.momobook_wifi "{\"state\":\"$rssi\",\"attributes\":{\"friendly_name\":\"momoBOOK Wi-Fi 訊號\",\"unit_of_measurement\":\"dBm\",\"device_class\":\"signal_strength\",\"state_class\":\"measurement\"}}"
   card
   # 立架模式鬧鐘叫醒、螢幕關著：開一下再關，讓 hwcomposer 畫出新的待機圖

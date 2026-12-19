@@ -110,6 +110,9 @@ public class MainActivity extends Activity {
         root.addView(drow);
         note("螢幕關閉時顯示日期、農曆、天氣、HA 狀態卡、今日閱讀時間。使用中每 5 分鐘更新；「立架」在接著電源時每 30 分鐘自動叫醒重畫一次（會閃一下）。需要先裝好 ha/ 的回報腳本。");
 
+        section("閱讀紀錄（近 30 天）");
+        readingLog();
+
         section("每日閱讀目標");
         int goal = getSharedPreferences("hacard", MODE_PRIVATE).getInt("goal", 30);
         LinearLayout gl = hrow();
@@ -228,6 +231,39 @@ public class MainActivity extends Activity {
                 render();
             });
         }).start();
+    }
+
+    /** 近 30 天每天幾分鐘：一行一天的文字長條（電子紙上清楚、不用畫圖）。 */
+    private void readingLog() {
+        String r30 = getSharedPreferences("hacard", MODE_PRIVATE).getString("r30", "");
+        if (r30.isEmpty()) { note("還沒有資料：需要 ha/ 回報腳本，閱讀 App 在前景時每 5 分鐘累計一次。"); return; }
+        String[] d = r30.split(",");
+        int[] m = new int[d.length];
+        int week = 0, month = 0, best = 0, run = 0, max = 1;
+        for (int i = 0; i < d.length; i++) {
+            try { m[i] = Integer.parseInt(d[i].trim()); } catch (NumberFormatException e) { m[i] = 0; }
+            month += m[i]; if (i >= d.length - 7) week += m[i];
+            run = m[i] >= 5 ? run + 1 : 0; best = Math.max(best, run); max = Math.max(max, m[i]);
+        }
+        note("本週 " + week + " 分　近 30 天 " + month + " 分（約 " + (month / 60) + " 小時）　最長連續 " + best + " 天");
+        StringBuilder sb = new StringBuilder();
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.add(java.util.Calendar.DAY_OF_MONTH, -(m.length - 1));
+        for (int i = 0; i < m.length; i++) {
+            if (m[i] > 0 || i >= m.length - 7) {
+                int bars = (int) Math.round(20.0 * m[i] / max);
+                sb.append(String.format(java.util.Locale.ROOT, "%2d/%02d ", c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH)))
+                  .append("█".repeat(bars)).append(m[i] > 0 ? " " + m[i] + " 分" : " —").append('\n');
+            }
+            c.add(java.util.Calendar.DAY_OF_MONTH, 1);
+        }
+        TextView tv = new TextView(this);
+        tv.setText(sb.toString().trim());
+        tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+        tv.setTextSize(16);
+        tv.setTextColor(0xFF000000);
+        tv.setPadding(8, 4, 8, 12);
+        root.addView(tv);
     }
 
     private void feature(String name, boolean on) {
