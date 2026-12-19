@@ -24,7 +24,7 @@ momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒�
 - **閱讀紀錄**：閱讀 App 在前景、最後操作 5 分鐘內才算；momotune 顯示近 30 天、本週與最長連續天數，HA 有 `sensor.momobook_reading_today`（屬性含本週、30 天、連續天數）
 - **待機儀表板**：關螢幕時顯示日期、農曆、假日倒數、天氣、HA 狀態卡、今日閱讀時間與近 7 天長條圖（需 root＋`ha/`）；也可改成「書封」樣式，顯示 HyRead 正在讀的那本書封面
 - **音量鍵翻頁**：閱讀 App 裡音量鍵變成上下頁，其他地方照常調音量；不用重開機（`keys/`）
-- **關螢幕手勢**：打開觸控晶片原本就有的手勢模式，畫 O 開 HyRead、畫 M 開 momoBOOK（`gesture/`）
+- **關螢幕手勢**（實驗性，辨識率低，見 FINDINGS 第 21 節）：打開觸控晶片原本就有的手勢模式，畫 O 開 HyRead、畫 M 開 momoBOOK（`gesture/`）
 - **Home Assistant 整合**：閱讀器每 5 分鐘把電量、螢幕、目前 App、Wi-Fi 訊號送進 HA；不用裝 App、HTTPS 憑證釘選、權杖只存在閱讀器（需 root，見 `ha/README.md`）
 - **彩色對比**：Rockchip 彩色處理藏有對比參數 `persist.vendor.rkcfa.contgain`（原廠 64、原廠設定畫面沒有），盲測選 80。`momotune.sh contrast 96`（需 root，見第 12 節）
 - CPU、I/O、記憶體匯流排的調校都沒有用（實測差異在 1% 內）

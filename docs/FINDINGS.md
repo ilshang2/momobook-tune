@@ -322,3 +322,8 @@ log 會出現 `cr_CommandLine: COMMAND-LINE FLAGS: [_, --disable-features=Partit
 ```sh
 su -c 'mkdir -p /sdcard/koreader/fonts; cd /data/data/com.hyread.reader.v3/files; cp source_han_regular.otf jf-openhuninn-2.1.ttf Iansui-Regular.ttf /sdcard/koreader/fonts/'
 ```
+
+## 21. 關螢幕手勢實測不可靠（2026-12-19）
+
+- 晶片端確實會進入手勢休眠（`fts_gesture_suspend ... successfully`），也偶爾回報字母，但實機畫 O 多次只辨識到一次（還被認成 U），之後完全沒有 `get gesture data` 中斷。判定辨識率太低，不建議使用；momotune 預設關閉。
+- 修正：App 的關閉指令原本含完整的 `service.d/momotune-gesture` 字串，`pkill -f` 會把執行指令的 shell 自己殺掉，導致開機腳本沒刪、晶片手勢模式沒關。音量鍵的關閉同樣問題，一併修正。

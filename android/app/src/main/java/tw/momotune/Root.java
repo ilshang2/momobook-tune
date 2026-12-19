@@ -88,13 +88,14 @@ final class Root {
                 ? "mkdir -p " + kl + " && cp " + tmp + "/gpio-keys.kl " + kl + " && chown -R system:system /data/system/devices && chmod 644 " + kl + "gpio-keys.kl && restorecon -R /data/system/devices && "
                   + "cp " + tmp + "/momotune-keys.sh " + sd + " && chmod 755 " + sd + "momotune-keys.sh && " + rebind
                   + "(nohup sh " + sd + "momotune-keys.sh >/dev/null 2>&1 &)"
-                : "pkill -f 'service.d/momotune-key[s]'; rm -f " + kl + "gpio-keys.kl " + sd + "momotune-keys.sh; " + rebind + "true";
+                // 檔名拆成變數：指令列若出現完整的「service.d/momotune-keys」，pkill -f 會連自己這個 shell 一起殺掉
+                : "n=momotune-key; pkill -f 'service.d/momotune-key[s]'; rm -f " + kl + "gpio-keys.kl " + sd + "${n}s.sh; " + rebind + "true";
         } else if (name.equals("gesture")) {
             cmd = on
                 ? "cp " + tmp + "/momotune-gesture.sh " + sd + " && chmod 755 " + sd + "momotune-gesture.sh && "
                   + "{ [ -f /data/adb/momotune-gesture.conf ] || cp " + tmp + "/momotune-gesture.conf /data/adb/; } && "
                   + "(nohup sh " + sd + "momotune-gesture.sh >/dev/null 2>&1 &)"
-                : "pkill -f 'service.d/momotune-gestur[e]'; rm -f " + sd + "momotune-gesture.sh; echo 0 > " + gm + "; true";
+                : "n=momotune-gestur; pkill -f 'service.d/momotune-gestur[e]'; rm -f " + sd + "${n}e.sh; echo 0 > " + gm + "; true";
         } else return false;
         boolean ok = su(cmd);
         if (ok) c.getSharedPreferences("root", Context.MODE_PRIVATE).edit().putBoolean(name, on).apply();
