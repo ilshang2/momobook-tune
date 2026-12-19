@@ -19,6 +19,9 @@ momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒�
 ## 重點發現
 
 - **翻頁加速快 31%**：翻頁時 GPU 要合成畫面再做彩色轉換（RKCFA），CPU 也要排版，但調速器來不及升頻。把 CPU 最低頻率拉到 1104 MHz、GPU 拉到 600 MHz——這兩個頻率仍在最低電壓檔，不用升壓——翻頁開始刷新從 383 降到 263 ms。`momotune.sh fast on`（需 root，見 `docs/FINDINGS.md` 第 8 節）
+- **無線傳書**：momotune 開一個區網網頁（http://閱讀器IP:8080，4 位數驗證碼），手機或電腦選 EPUB／PDF 直接傳到 `/sdcard/Books`，不用接線；閒置 30 分鐘自動關閉
+- **待機儀表板**：關螢幕時顯示日期、農曆、假日倒數、天氣、HA 狀態卡、今日閱讀時間與近 7 天長條圖（需 root＋`ha/`）
+- **關螢幕手勢**：打開觸控晶片原本就有的手勢模式，畫 O 開 HyRead、畫 M 開 momoBOOK（`gesture/`）
 - **Home Assistant 整合**：閱讀器每 5 分鐘把電量、螢幕、目前 App、Wi-Fi 訊號送進 HA；不用裝 App、HTTPS 憑證釘選、權杖只存在閱讀器（需 root，見 `ha/README.md`）
 - **彩色對比**：Rockchip 彩色處理藏有對比參數 `persist.vendor.rkcfa.contgain`（原廠 64、原廠設定畫面沒有），盲測選 80。`momotune.sh contrast 96`（需 root，見第 12 節）
 - CPU、I/O、記憶體匯流排的調校都沒有用（實測差異在 1% 內）

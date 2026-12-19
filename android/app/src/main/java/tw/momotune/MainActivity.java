@@ -110,6 +110,15 @@ public class MainActivity extends Activity {
         root.addView(drow);
         note("螢幕關閉時顯示日期、農曆、天氣、HA 狀態卡、今日閱讀時間。使用中每 5 分鐘更新；「立架」在接著電源時每 30 分鐘自動叫醒重畫一次（會閃一下）。需要先裝好 ha/ 的回報腳本。");
 
+        section("無線傳書");
+        LinearLayout trow = hrow();
+        trow.addView(choice("關", !Transfer.running, () -> { Transfer.stop(this); sv.postDelayed(this::render, 500); }));
+        trow.addView(choice("開", Transfer.running, () -> { Transfer.start(this); sv.postDelayed(this::render, 800); }));
+        root.addView(trow);
+        note(Transfer.running
+                ? "手機或電腦（同一個 Wi-Fi）用瀏覽器打開：\n" + Transfer.url + "\n驗證碼：" + Transfer.pin + "\n檔案會存到 /sdcard/Books。閒置 30 分鐘自動關閉。"
+                : "打開後，用手機或電腦的瀏覽器把 EPUB／PDF 傳到閱讀器（/sdcard/Books），不用接線。");
+
         section("每個 App");
         note("點 App 設定刷新模式、字的大小（DPI）、每幾頁全刷一次。App 至少要打開過一次。");
         appList();
