@@ -316,7 +316,8 @@ log 會出現 `cr_CommandLine: COMMAND-LINE FLAGS: [_, --disable-features=Partit
 - HyRead 的 `files/` 內附三個 **SIL OFL 1.1** 開源字型（字型檔 name 表 ID 13 已確認）：`source_han_regular.otf`（思源宋體 TC，24 MB）、`jf-openhuninn-2.1.ttf`（粉圓）、`Iansui-Regular.ttf`（芫荽）。同資料夾的華康（DF*）字型是商業授權，不要複製。
 - KOReader（Android）掃描 `/sdcard/fonts` 與 `/sdcard/koreader/fonts`。複製後在 `settings.reader.lua` 加 `["cre_font"] = "Source Han Serif TC",`（KOReader 沒在執行時改，否則離開時會被覆寫）。
 - 預設中文後備字型是 Noto Sans CJK **SC**，「骨、直、角、令」等字是簡體字形；換成思源宋體 TC 後是台灣標準字形。
-- 注意：KOReader 用 MuPDF 開 .txt（下方有裁切圖示），不吃 `cre_font`；EPUB、FB2、HTML 才用 CRE 排版引擎。
+- .txt 也是用 CRE 引擎（日誌會載入 `libkoreader-cr`），但 KOReader 預設 `txt_preformatted = 1`，把整份當 `<pre>` 排：等寬字型（沒有中文字，退回 Noto Sans CJK SC）、保留原本換行。改 `["txt_preformatted"] = 0`（選單「自動判斷 TXT 版面」）才會依段落重排、用 `cre_font`，「第一章」這類短行會變成章節標題與目錄。
+- `["text_lang_fallback"] = "zh-TW"`：沒標語言的檔案（.txt、很多 EPUB）改用繁中排版規則，標點置中、避頭尾；預設 en-US。
 
 ```sh
 su -c 'mkdir -p /sdcard/koreader/fonts; cd /data/data/com.hyread.reader.v3/files; cp source_han_regular.otf jf-openhuninn-2.1.ttf Iansui-Regular.ttf /sdcard/koreader/fonts/'
