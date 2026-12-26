@@ -159,9 +159,11 @@ BOOTMODE=true KEEPVERITY=true KEEPFORCEENCRYPT=false PATCHVBMETAFLAG=true PREINI
 ./magiskboot repack ./new-boot.img ./boot_b_patched.img
 ```
 
-`bootstrap.rc` 在開機早期做三件事：`ro.build.type` 改成 userdebug（解除 App 安裝封鎖）、清掉原廠桌面鎖定、讓 `adb shell`（uid 2000）永久取得 root。**最後一項代表 USB 偵錯開著時，任何接上電腦的人都有 root**，改完要記得關（第 11 步）。
+`bootstrap.rc` 在開機早期做三件事：`ro.build.type` 改成 userdebug（解除 App 安裝封鎖）、清掉原廠桌面鎖定、把 `adb shell`（uid 2000）永久加進 Magisk 授權表。`adb shell` 本身仍是 uid 2000，但執行 `su` 就直接是 root，不會再詢問。**所以 USB 偵錯開著時，已授權偵錯的電腦都拿得到 root**，改完要記得關（第 11 步）。
 
 過關條件：把原廠與修補後的 boot 都 `magiskboot unpack`，比對 kernel、dtb、second 要**逐位元相同**，只有 ramdisk 不同。過程中出現三次 dtb `Failed to patch` 是正常的。
+
+**坑：黑白機的 Magisk 版本不同。** 本文在彩色 V05 上用 v31.1 成功；[wonhao80016/momobook-unlock](https://github.com/wonhao80016/momobook-unlock/blob/main/docs/04-root-with-magisk.md) 在黑白機上的紀錄是 **v30.7 可以、v31.1 拿不到 root**（開機後半段的 `.rc` 規則沒有執行）。黑白機請照該專案的流程，不要直接套用本文的版本。本專案沒有黑白機可以驗證。
 
 ---
 
@@ -237,6 +239,8 @@ adb shell pm disable-user --user 0 android.rockchip.update.service
   - 從 Aurora 快取取出分割 APK，用 `adb install-multiple` 安裝。
 - **不要用自己的主要 Google 帳號登入 Aurora**：第三方商店有被停權的風險。
 
+**坑：App 開啟後要求啟用 Google Play（PairIP）。** 有些 App 會檢查自己是不是從 Play 商店安裝；用 Aurora 裝的會跳出「Check that Google Play is enabled」。[tbdavid2019/moobook-888-launcher](https://github.com/tbdavid2019/moobook-888-launcher/blob/main/momobook/README.md) 記錄了這個情況（BOOX 的閱讀 App）和處理方式。本專案沒有實測，也不是每個 App 都有效；遇到時先考慮換一個不檢查的 App。
+
 ### 8.4 書城與閱讀 App
 
 | App | 套件 | 備註 |
@@ -245,8 +249,17 @@ adb shell pm disable-user --user 0 android.rockchip.update.service
 | 台灣雲端書庫 | `tw.ebookservice.voler` | 合作館借書 |
 | iLib Reader | `tw.edu.nlpi.reader` | 國資圖 |
 | 讀墨 | `com.readmoo.mooreader.v2` | 沒有 GMS，Passkey 不能用，改用 Email 驗證碼；先 `adb shell pm set-app-link com.readmoo.mooreader.v2 always`，Cromite 設定 → 隱私權 → 打開「Allow forward URL requests to external intents」，不然會停在「登入沒有完成」 |
+| Kobo | `com.kobobooks.android` | 本機沒有裝；別人的回報見下方的坑 |
 | KOReader | `org.koreader.launcher` | 官方 GitHub arm64 版；看自己的 EPUB／PDF／txt |
 | momoBOOK Reader | `com.moan.momoeinkreader` | 原廠 momo 書城，保留 |
+
+**坑：Kobo 停在紅色啟動畫面，或登入頁一片空白。** 把 Wi-Fi **關掉再打開**，強制關閉 Kobo 後重開。[YCH81/momobook-autokit](https://github.com/YCH81/momobook-autokit/blob/main/AI-RUNBOOK.md) 在 V06 彩色機遇到，判斷是 Wi-Fi 的 IPv6 連線失效；還是不行就重開路由器。用 adb 的話：
+
+```sh
+adb shell svc wifi disable; sleep 3; adb shell svc wifi enable
+```
+
+其他 App 的最低 Android 版本與已知問題見 [COMPAT.md](COMPAT.md)。
 
 **不要裝 Google 服務（GMS／GApps）**：2 GB RAM 開機就用掉約 1 GB，上面這些 App 都不需要。
 
@@ -292,6 +305,27 @@ adb shell am set-debug-app --persistent com.hyread.reader.v3
 
 實機回報修正後不再閃退。還原：`adb shell am clear-debug-app`，並刪掉該檔。詳見 [FINDINGS 第 16 節](FINDINGS.md)。
 
+### 9.4 KOReader 小技巧
+
+以下依 [KOReader 使用手冊](https://koreader.rocks/user_guide/)整理；選單名稱會隨版本與語言略有不同。
+
+**漫畫、PDF 去白邊。** 打開 PDF／CBZ，點螢幕下緣叫出底部選單，在裁切那一頁把「頁面裁切（Page Crop）」設成自動；切得不對就改手動，自己拉範圍。也可以把縮放設成「符合內容（Zoom to content）」。這是 PDF、CBZ、DjVu 等固定版面檔案的功能；EPUB 請改調頁邊距。HyRead 等書城 App 裡的書不能用 KOReader 開，裁邊要看該 App 自己有沒有提供。
+
+**匯出書摘。** 頂部選單 → 工具 → Export Highlights：
+
+1. 「Choose formats and services」選格式：Text、HTML、Markdown、JSON、Kindle Clippings。
+2. 「Choose export folder」選資料夾，例如 `/sdcard/Books`。
+3. 匯出目前這本；要一次匯出多本，在檔案瀏覽器裡選取後匯出。
+
+檔案用 USB 複製回電腦即可；0.6.0 起也能從 momotune 無線傳書的網頁下載。也能直接送到線上筆記服務，但權杖會存在 KOReader 的設定檔裡，備份或分享設定時要留意。
+
+**藍牙翻頁器。** 現況：本專案**還沒有用實體翻頁器測過**，momotune 也沒有做對應功能。
+
+- 機器有藍牙，一般翻頁器會被當成鍵盤，差別在它送出哪一種按鍵。
+- 送「音量鍵」的：HyRead 要打開 App 內的「使用音量鍵翻頁」，KOReader 原生支援。momotune 的「音量鍵翻頁」只讀機身按鍵，不處理藍牙裝置。
+- 送方向鍵或其他鍵的：KOReader 可以試「導覽 → 實體按鍵 → 鍵盤快速鍵」（偵測到鍵盤類裝置才會出現）。
+- 買之前先確認可以退貨。測過的話歡迎開 Issue，附上型號與 `adb shell getevent -l` 看到的鍵名。
+
 ---
 
 ## 10. momotune（本 repo）
@@ -305,19 +339,22 @@ adb shell pm list packages -U tw.momotune          # 取得 uid，例如 10118
 adb shell su -c "magisk --sqlite \"REPLACE INTO policies (uid,policy,until,logging,notification) VALUES (<uid>,2,0,1,0)\""
 ```
 
-momotune 的功能大致可分成三類：
+momotune 的功能大致如下（完整對照見 [README](../README.md#功能需要什麼)）：
 
 | 功能 | 需要 root | 說明 |
 |---|---|---|
-| 每個 App 的刷新模式／DPI／全刷間隔、自動調光 | 不用 | 原廠隱藏的功能 |
+| 每個 App 的刷新模式／DPI／全刷間隔 | 不用 | 原廠隱藏的功能 |
+| 全域刷新、自動調光 | 不用 | 要用 adb 授權一次 `WRITE_SECURE_SETTINGS`；自動調光重開機後生效 |
 | 翻頁加速（CPU 1104 MHz／GPU 600 MHz 最低頻率） | 要 | 開機腳本要 `sleep 15`：原廠在開機完成時會把 CPU 最低頻率寫回 0 |
-| 音量鍵翻頁（`keys/`）、無線傳書、閱讀紀錄 | 部分 | 見 README |
+| 無線傳書 | 不用 | 要給「所有檔案存取權」；用完就關 |
+| 音量鍵翻頁（`keys/`）、閱讀紀錄（`ha/`） | 要 | 見 README |
 | 待機儀表板／書封、Home Assistant 整合（`ha/`） | 要 | HA 權杖只存在閱讀器（600 root-only），不進 repo |
 
 **電子紙的禁區**（會傷面板或讓畫面停住）：
 - **不要寫 `pmic_vcom`**（面板驅動電壓）。
 - **不要設 `persist.sys.mogu.refresh_type=4`**：畫面會停住不更新。
 - **不要設 `persist.vendor.rkcfa.decolor=1`**：整個畫面變黑白。
+- **原廠下拉「刷新模式」裡的「清晰模式」不要選**：從程式看會寫入上面那個 4。
 - 彩色對比 `persist.vendor.rkcfa.contgain` 原廠是 64，安全範圍 64–96（盲測多數人選 80，但也有人喜歡原廠，以使用者親眼看為準）。
 
 **重影**：原廠「清楚」模式就是 GC16。殘影明顯時，用下拉選單的「刷新」清一次。HyRead 每頁自動全刷雖然乾淨，但每頁會閃約 3 下，本機使用者覺得太閃，最後選擇回到原廠設定。
@@ -326,7 +363,7 @@ momotune 的功能大致可分成三類：
 
 ## 11. 收尾
 
-- **關 USB 偵錯**（設定 → 開發人員選項）。`bootstrap.rc` 讓 adb shell 永遠是 root，開著等於任何接上電腦的人都有 root。之後要調整再打開。
+- **關 USB 偵錯**（設定 → 開發人員選項）。2026-12-26 實測：這台的 `adb shell` 是 uid 2000（一般 shell），要再執行 `su` 才是 root；但 `bootstrap.rc` 已經讓 Magisk 授權 uid 2000，`su` 不會詢問。所以開著 USB 偵錯，已授權偵錯的電腦仍然可以直接取得 root。之後要調整再打開。
 - 把還原方式寫下來：
 
 | 改了什麼 | 怎麼還原 |
@@ -336,7 +373,7 @@ momotune 的功能大致可分成三類：
 | 模組 | Magisk App 停用，或 `touch /data/adb/modules/<id>/disable` |
 | 模組造成開不了機 | 連續兩次沒開機完成，Magisk 會自動進安全模式停用所有模組；ADB 還連得上時可用 `adb shell magisk --remove-modules` |
 | 停用的預載 | `pm enable <套件>` |
-| momotune | App 內「還原」，或 `momotune.sh reset` |
+| momotune | App 內「還原」，或 `momotune.sh reset`。App 和腳本各記各的原始值，用哪一個改的就用哪一個還原 |
 
 **不要做**：拆機短路測試點、用 RKDevTool「EraseAll」抹除 eMMC。前者沒有本機的公開資料；後者會清掉 waveform，而這台沒有公開的完整原廠韌體可以重刷。
 

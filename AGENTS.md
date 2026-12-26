@@ -17,5 +17,15 @@
 
 - 備份讀兩次、雜湊相同、大小正好 243,269,632 bytes、boot 開頭是 `ANDROID!`，才往下。
 - 寫入 eMMC 前向使用者確認檔案、位址、備份位置。
-- 改機後停 OTA；全部完成後提醒使用者關 USB 偵錯（bootstrap.rc 讓 adb shell 永遠是 root）。
+- 改機後停 OTA；全部完成後提醒使用者關 USB 偵錯。`adb shell` 是 uid 2000，不是 root（2026-12-26 實測），但 `bootstrap.rc` 已讓 Magisk 授權 uid 2000，執行 `su` 就直接取得 root、不會詢問。
+- 需要 root 的指令明確寫 `adb shell su -c '…'`，不要假設 `adb shell` 已經是 root；先用 `adb shell id` 和 `adb shell su -c id` 確認。
 - 畫質、刷新這類主觀選擇讓使用者親眼看，不要替使用者決定。
+
+## 修改這個 repo 時
+
+- 測試：`bash tests/run.sh`（要 JDK 17，用 `JAVA_HOME` 指定；不需要閱讀器）。編譯：`cd android && ./gradlew assembleDebug`。
+- 裝置端腳本跑在 mksh＋toybox 上，沒有 sqlite3；換行一律 LF。
+- 不加第三方相依，不用 AndroidX。可測的邏輯拆成不依賴 Android 的類別。
+- 不複製 AGPL／GPL 或沒有標授權的程式碼。moobook-888-launcher 的桌面程式只能參考行為。
+- 每個會寫入系統的功能都要有還原方法；沒有在實機驗證的效果，在介面與文件標「實驗」或「未驗證」。
+- 已發布的 APK 不可替換（有其他專案鎖定雜湊值），修正一律發新版號。

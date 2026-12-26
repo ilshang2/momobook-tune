@@ -1,0 +1,60 @@
+name: 相容回報
+description: 在其他韌體、機型、App 版本或原廠機上試過（成功或失敗都歡迎）
+title: "[相容] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issue 是公開的**，請先遮蔽序號、MAC、IP、帳號等個人資料。
+  - type: dropdown
+    id: model
+    attributes:
+      label: 機型
+      options:
+        - 彩色（ME0701-C-N）
+        - 黑白（ME0701-B-N）
+        - 其他（請寫在結果）
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: 韌體版本
+      placeholder: MOMO_EPD108_A06_T111_V05
+    validations:
+      required: true
+  - type: dropdown
+    id: root
+    attributes:
+      label: 改機狀態
+      options:
+        - 已 root（Magisk）
+        - 已改機但沒有 root
+        - 原廠未改機
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: momotune 版本
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 試了什麼、結果如何
+      description: 哪些功能可以、哪些不行；閱讀 App 請附 App 版本
+    validations:
+      required: true
+  - type: textarea
+    id: health
+    attributes:
+      label: 健康報告（選填）
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 送出前確認
+      options:
+        - label: 我已經檢查並遮蔽個人資料
+          required: true

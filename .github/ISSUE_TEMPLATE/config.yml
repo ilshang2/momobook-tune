@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 改機指南
+    url: https://github.com/ilshang2/momobook-tune/blob/main/docs/GUIDE.md
+    about: 改機步驟、常見的坑與還原方法
+  - name: 功能需要什麼（root／adb 授權／HA）
+    url: https://github.com/ilshang2/momobook-tune#功能需要什麼
+    about: 功能打不開時，先確認需要的條件

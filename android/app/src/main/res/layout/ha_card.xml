@@ -9,6 +9,9 @@
         <TextView android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textSize="15sp" android:textColor="#444444" />
     </LinearLayout>
+    <TextView android:id="@+id/due_hot" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:singleLine="true" android:ellipsize="end" android:visibility="gone"
+        android:textSize="17sp" android:textStyle="bold" android:textColor="#C82828" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:layout_marginTop="4dp">
         <TextView android:id="@+id/body" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
@@ -18,4 +21,7 @@
     </LinearLayout>
     <TextView android:id="@+id/reading" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="2dp" android:textSize="16sp" android:textColor="#444444" />
+    <TextView android:id="@+id/due_later" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:singleLine="true" android:ellipsize="end" android:visibility="gone"
+        android:textSize="16sp" android:textColor="#444444" />
 </LinearLayout>

@@ -11,7 +11,14 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <queries>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent>
+        <package android:name="com.abupdate.fota_demo_iot" />
+        <package android:name="android.rockchip.update.service" />
+        <package android:name="local.momobook.dashboard" />
+        <package android:name="local.momobook.borderlauncher" />
+        <package android:name="tw.kichha.launcher" />
     </queries>
+    <!-- 兩個 exported 接收器只收系統與 root／shell（持有 DUMP）送的廣播，別的 App 不能冒充狀態卡 -->
     <application android:label="momotune" android:icon="@drawable/ic_tile" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
@@ -19,15 +26,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <receiver android:name=".HaCardWidget" android:label="HA 狀態卡" android:exported="true">
+        <receiver android:name=".HaCardWidget" android:label="HA 狀態卡" android:exported="true" android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="tw.momotune.HA_CARD" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/ha_card_info" />
         </receiver>
+        <activity android:name=".AppSettingsActivity" android:exported="false" />
+        <activity android:name=".PanelActivity" android:exported="true" />
+        <service android:name=".PanelService" android:label="@string/panel_label" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/panel_service" />
+        </service>
+        <activity android:name=".HealthActivity" android:exported="false" />
+        <activity android:name=".BackupActivity" android:exported="false" />
+        <activity android:name=".DueActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize" />
+        <receiver android:name=".DueAlarm" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <service android:name=".Transfer" android:exported="false" />
-        <receiver android:name=".DashAlarm" android:exported="true">
+        <receiver android:name=".DashAlarm" android:exported="true" android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="tw.momotune.DASH_ALARM" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

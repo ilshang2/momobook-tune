@@ -4,7 +4,8 @@
 #   binary_sensor.momobook_screen  螢幕開／關
 #   sensor.momobook_app            目前前景 App（屬性 package）
 #   sensor.momobook_wifi           Wi-Fi 訊號
-#   sensor.momobook_reading_today  今日閱讀分鐘（屬性 week_min、month_min、streak_days）
+#   sensor.momobook_reading_today  今日閱讀分鐘（屬性 week_min、prev_week_min、month_min、streak_days）
+#   sensor.momobook_due            借書最近一本剩幾天（屬性 items、overdue）；有用 momotune 的「借書到期」才有
 
 # ── 1. 給閱讀器留言（待機圖與桌面小工具會顯示紅色留言）────────────
 # 設定 → 裝置與服務 → 輔助 → 新增「文字」，實體 ID 取 input_text.momobook_message；
@@ -57,6 +58,53 @@ automation:
         data:
           value: ""
 
+  # 每週閱讀報告：週日 21:00 推播本週分鐘數、與上週比較、連續天數
+  # （prev_week_min 是回報腳本算的「上週」7 天合計）
+  - alias: momoBOOK 每週閱讀報告
+    triggers:
+      - trigger: time
+        at: "21:00:00"
+    conditions:
+      - condition: time
+        weekday: [sun]
+    actions:
+      - action: notify.mobile_app_你的手機
+        data:
+          title: 📚 本週閱讀報告
+          message: >-
+            {% set s = 'sensor.momobook_reading_today' %}
+            {% set w = state_attr(s,'week_min')|int(0) %}{% set p = state_attr(s,'prev_week_min')|int(0) %}
+            本週讀了 {{ w }} 分鐘（約 {{ (w/60)|round(1) }} 小時），
+            {% if p > 0 %}{% if w >= p %}比上週多 {{ w-p }} 分鐘 👍{% else %}比上週少 {{ p-w }} 分鐘{% endif %}{% else %}上週沒有紀錄{% endif %}。
+            近 30 天 {{ state_attr(s,'month_min')|int(0) }} 分鐘，目前連續 {{ state_attr(s,'streak_days')|int(0) }} 天。
+
+  # 圖書館借書到期提醒：剩 3 天、1 天、當天早上 9 點各推播一次
+  # （清單在 momotune 的「借書到期」輸入；天數直接用日期算，閱讀器睡了幾天也不會算錯。
+  #   HA 重新啟動後，要等閱讀器下次回報才有清單。）
+  - alias: momoBOOK 借書到期提醒
+    triggers:
+      - trigger: time
+        at: "09:00:00"
+    variables:
+      books: >-
+        {% set ns = namespace(l=[]) %}
+        {% for b in state_attr('sensor.momobook_due', 'items') or [] %}
+          {% set d = (strptime(b.due, '%Y-%m-%d').date() - now().date()).days %}
+          {% if d in [0, 1, 3] %}
+            {% set when = '今天到期' if d == 0 else '剩 ' ~ d ~ ' 天' %}
+            {% set ns.l = ns.l + ['《' ~ b.title ~ '》' ~ (b.library or '') ~ ' ' ~ when] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.l | join('、') }}
+    conditions:
+      - condition: template
+        value_template: "{{ books | trim | length > 0 }}"
+    actions:
+      - action: notify.notify          # 換成自己的手機
+        data:
+          title: 📚 借書快到期
+          message: "{{ books | trim }}"
+
 # ── 3. 儀表板卡片（編輯儀表板 → 新增卡片 → 手動，貼 YAML）──────────
 # type: entities
 # title: momoBOOK
@@ -85,22 +133,31 @@ automation:
 #   - entity: input_text.momobook_message
 #     name: 留言給閱讀器
 
-# 每週閱讀報告：週日 21:00 推播本週分鐘數、與上週比較、連續天數
-# （prev_week_min 是回報腳本算的「上週」7 天合計）
-- alias: momoBOOK 每週閱讀報告
-  triggers:
-    - trigger: time
-      at: "21:00:00"
-  conditions:
-    - condition: time
-      weekday: [sun]
-  actions:
-    - action: notify.mobile_app_你的手機
-      data:
-        title: 📚 本週閱讀報告
-        message: >-
-          {% set s = 'sensor.momobook_reading_today' %}
-          {% set w = state_attr(s,'week_min')|int(0) %}{% set p = state_attr(s,'prev_week_min')|int(0) %}
-          本週讀了 {{ w }} 分鐘（約 {{ (w/60)|round(1) }} 小時），
-          {% if p > 0 %}{% if w >= p %}比上週多 {{ w-p }} 分鐘 👍{% else %}比上週少 {{ p-w }} 分鐘{% endif %}{% else %}上週沒有紀錄{% endif %}。
-          近 30 天 {{ state_attr(s,'month_min')|int(0) }} 分鐘，目前連續 {{ state_attr(s,'streak_days')|int(0) }} 天。
+# ── 4. 選用：不用管理員權杖，改由 webhook 接收（未在實機驗證，說明見 README「權杖風險」）──
+# webhook_id 自己產生一串猜不到的字（例如 openssl rand -hex 24），閱讀器的
+# /data/adb/momobook-ha/webhook 寫同一串。這串等於密碼，不要放進公開的檔案。
+# template:
+#   - triggers:
+#       - trigger: webhook
+#         webhook_id: !secret momobook_webhook
+#         allowed_methods: [POST]
+#         local_only: true
+#     sensor:
+#       - name: momobook_battery
+#         unique_id: momobook_battery
+#         unit_of_measurement: "%"
+#         device_class: battery
+#         state: "{{ trigger.json['sensor.momobook_battery'].state }}"
+#         attributes:
+#           charging: "{{ trigger.json['sensor.momobook_battery'].attributes.charging }}"
+#           days_left: "{{ trigger.json['sensor.momobook_battery'].attributes.days_left }}"
+#       - name: momobook_reading_today
+#         unique_id: momobook_reading_today
+#         unit_of_measurement: min
+#         state: "{{ trigger.json['sensor.momobook_reading_today'].state }}"
+#         attributes:
+#           week_min: "{{ trigger.json['sensor.momobook_reading_today'].attributes.week_min }}"
+#           prev_week_min: "{{ trigger.json['sensor.momobook_reading_today'].attributes.prev_week_min }}"
+#           month_min: "{{ trigger.json['sensor.momobook_reading_today'].attributes.month_min }}"
+#           streak_days: "{{ trigger.json['sensor.momobook_reading_today'].attributes.streak_days }}"
+#     # 其他實體（screen、app、wifi、due）照同樣格式加

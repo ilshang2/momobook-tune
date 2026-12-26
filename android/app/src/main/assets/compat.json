@@ -1,0 +1,403 @@
+{
+  "checked": "2026-12-26",
+  "device": "momoBOOK 7 吋（Android 11，API 30）",
+  "fields": {
+    "minSdk": "最低 Android API；0＝未知",
+    "storeVersion": "查證當天商店或官方發布頁的版本；空白＝沒有單一版本號",
+    "knownGood": "有明確紀錄可用的版本；空白＝未知",
+    "status": "實測＝本專案實機用過；他人回報＝其他改機者的公開紀錄；僅文件＝只查過官方或商店頁"
+  },
+  "apps": [
+    {
+      "package": "com.hyread.reader.v3",
+      "name": "HyRead 3",
+      "minSdk": 24,
+      "storeVersion": "3.2.5",
+      "knownGood": "",
+      "status": "實測",
+      "issues": [
+        {
+          "problem": "用 Cromite 153 WebView 看繪本會閃退（懸空指標檢查）",
+          "fix": "只對 HyRead 關掉該檢查，見 FINDINGS 第 16 節；另有人回報改用 LineageOS 的 Chromium WebView 159"
+        },
+        {
+          "problem": "用 Aurora 安裝或更新後介面變英文",
+          "fix": "補裝同版本的 split_config.zh.apk，見 FINDINGS 第 9 節"
+        }
+      ],
+      "note": "內建音量鍵翻頁。閃退修正前後的 App 版本沒有記錄，所以已知可用版本留空。",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.hyread.reader.v3",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/ilshang2/momobook-tune/blob/main/docs/FINDINGS.md",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/YCH81/momobook-autokit/blob/main/docs/%E9%80%90%E6%AD%A5%E8%AA%AA%E6%98%8E.md",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "tw.ebookservice.voler",
+      "name": "台灣雲端書庫",
+      "minSdk": 26,
+      "storeVersion": "5.4.1",
+      "knownGood": "",
+      "status": "實測",
+      "issues": [
+        {
+          "problem": "用 Aurora 安裝後介面是英文",
+          "fix": "補裝同版本的中文語言包，見 FINDINGS 第 9 節"
+        }
+      ],
+      "note": "",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=tw.ebookservice.voler",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/ilshang2/momobook-tune/blob/main/docs/FINDINGS.md",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "tw.edu.nlpi.reader",
+      "name": "iLib Reader（國資圖）",
+      "minSdk": 24,
+      "storeVersion": "2.0.20",
+      "knownGood": "",
+      "status": "實測",
+      "issues": [],
+      "note": "沒有發現內建的音量鍵翻頁。",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=tw.edu.nlpi.reader",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/ilshang2/momobook-tune/blob/main/docs/FINDINGS.md",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "com.readmoo.mooreader.v2",
+      "name": "讀墨 Readmoo",
+      "minSdk": 26,
+      "storeVersion": "2.45.5",
+      "knownGood": "",
+      "status": "實測",
+      "issues": [
+        {
+          "problem": "沒有 Google 服務時 Passkey 不能用，登入停在「登入沒有完成」",
+          "fix": "改用 Email 驗證碼；先執行 pm set-app-link com.readmoo.mooreader.v2 always，再到 Cromite 隱私權設定允許把網址交給外部 App，見 GUIDE 8.4"
+        }
+      ],
+      "note": "",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.readmoo.mooreader.v2",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/ilshang2/momobook-tune/blob/main/docs/GUIDE.md",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "com.kobobooks.android",
+      "name": "Rakuten Kobo",
+      "minSdk": 29,
+      "storeVersion": "",
+      "knownGood": "",
+      "status": "他人回報",
+      "issues": [
+        {
+          "problem": "卡在紅色啟動畫面，或登入頁空白",
+          "fix": "回報者判斷是 Wi-Fi 的 IPv6 失效：Wi-Fi 關掉再開，強制關閉 Kobo 後重開"
+        },
+        {
+          "problem": "有人回報會檢查 Google Play 服務",
+          "fix": "該回報者改裝 microG；本專案沒有測過"
+        }
+      ],
+      "note": "商店頁不顯示單一版本號（因裝置而異）。",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.kobobooks.android",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://help.kobo.com/hc/en-us/articles/360017707914-Get-the-Kobo-Books-app",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/YCH81/momobook-autokit/blob/main/docs/%E9%80%90%E6%AD%A5%E8%AA%AA%E6%98%8E.md",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "tw.com.books.android.ebook",
+      "name": "博客來電子書",
+      "minSdk": 29,
+      "storeVersion": "2.7.18",
+      "knownGood": "",
+      "status": "他人回報",
+      "issues": [
+        {
+          "problem": "已 root 的裝置顯示「作業系統保護不當或被破解」而不能使用",
+          "fix": "這是博客來的內容保護政策，沒有解法；請在沒改機的裝置看。官方說明也建議刷過機的裝置改用別台"
+        }
+      ],
+      "note": "",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=tw.com.books.android.ebook",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://www.books.com.tw/web/sys_qalist/qa_1_80",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/bjo4/momobook-open-system-skill",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "tw.com.bookwalker",
+      "name": "BOOK☆WALKER 台灣漫讀",
+      "minSdk": 29,
+      "storeVersion": "2.9.6",
+      "knownGood": "",
+      "status": "僅文件",
+      "issues": [],
+      "note": "沒有找到 momoBOOK 的使用回報。",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=tw.com.bookwalker",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "com.she.eReader",
+      "name": "Hami Book（Hami 書城）",
+      "minSdk": 29,
+      "storeVersion": "6.2.3.202611250929",
+      "knownGood": "",
+      "status": "僅文件",
+      "issues": [],
+      "note": "第三方改機腳本把它列為建議安裝，但沒有寫實際使用結果。",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.she.eReader",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://support.hamibook.com.tw/hamibookapp",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/q0821/momobook-v05-open",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "com.amazon.kindle",
+      "name": "Amazon Kindle",
+      "minSdk": 29,
+      "storeVersion": "",
+      "knownGood": "",
+      "status": "他人回報",
+      "issues": [],
+      "note": "最低版本依 Amazon 說明頁；商店頁不顯示單一版本號（因裝置而異）。有人在 momoBOOK 安裝並替換繁中字型，沒有寫 App 版本。",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.amazon.kindle",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://digprjsurvey.amazon.com/csad/help/node/G4EK5XQ6BCSPSV44",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/tbdavid2019/molauncher/blob/main/momobook/README.md",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "com.overdrive.mobile.android.libby",
+      "name": "Libby",
+      "minSdk": 25,
+      "storeVersion": "9.6.0",
+      "knownGood": "",
+      "status": "僅文件",
+      "issues": [],
+      "note": "沒有找到 momoBOOK 的使用回報。",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.overdrive.mobile.android.libby",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://help.libbyapp.com/6105.htm",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "com.nuazure.bookbuffet",
+      "name": "Pubu 飽讀電子書",
+      "minSdk": 21,
+      "storeVersion": "6.9.02.261110_PRO_P",
+      "knownGood": "",
+      "status": "僅文件",
+      "issues": [],
+      "note": "沒有找到 momoBOOK 的使用回報。",
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.nuazure.bookbuffet",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "org.koreader.launcher",
+      "name": "KOReader",
+      "minSdk": 18,
+      "storeVersion": "2026.07.1",
+      "knownGood": "2026.07.1",
+      "status": "實測",
+      "issues": [
+        {
+          "problem": "中文字形偏簡體，或 .txt 沒有依段落排版",
+          "fix": "改用思源宋體 TC 並調整 txt_preformatted，見 FINDINGS 第 20 節"
+        },
+        {
+          "problem": "系統和 KOReader 都自動全刷時會重複閃",
+          "fix": "兩邊只留一邊：KOReader 自己管全刷時，把本 App 的全刷間隔設回原廠"
+        }
+      ],
+      "note": "用 arm64 版。內建音量鍵翻頁。",
+      "sources": [
+        {
+          "url": "https://github.com/koreader/koreader/releases/tag/v2026.07.1",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/koreader/android-luajit-launcher/blob/dc24a50aae4f69dd3a9708e8eb8e141b5e1c1c03/build.gradle",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/ilshang2/momobook-tune/blob/main/docs/FINDINGS.md",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "com.bilingify.readest",
+      "name": "Readest",
+      "minSdk": 26,
+      "storeVersion": "0.12.26",
+      "knownGood": "0.12.26",
+      "status": "他人回報",
+      "issues": [
+        {
+          "problem": "系統 WebView 太舊時白屏",
+          "fix": "先換新的 WebView；回報者用 Cromite WebView 153 正常（V06 彩色機）"
+        }
+      ],
+      "note": "",
+      "sources": [
+        {
+          "url": "https://github.com/readest/readest/releases/tag/v0.12.26",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/readest/readest/blob/v0.12.26/apps/readest-app/src-tauri/tauri.conf.json",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/winstonjoe-prog/momobook-color-v06-open",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "app.mihon",
+      "name": "Mihon",
+      "minSdk": 26,
+      "storeVersion": "0.21.3",
+      "knownGood": "",
+      "status": "僅文件",
+      "issues": [],
+      "note": "改機指南列為建議安裝，但沒有寫實際使用結果。",
+      "sources": [
+        {
+          "url": "https://github.com/mihonapp/mihon/releases/tag/v0.21.3",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/williamnung/momobook-open-guide",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "info.plateaukao.einkbro",
+      "name": "EinkBro 瀏覽器",
+      "minSdk": 24,
+      "storeVersion": "16.8.0",
+      "knownGood": "",
+      "status": "他人回報",
+      "issues": [],
+      "note": "有人在 momoBOOK 安裝使用，沒有寫 App 版本。",
+      "sources": [
+        {
+          "url": "https://github.com/plateaukao/einkbro/releases/tag/v16.8.0",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/YCH81/momobook-autokit/blob/main/docs/%E9%80%90%E6%AD%A5%E8%AA%AA%E6%98%8E.md",
+          "date": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "package": "org.cromite.cromite",
+      "name": "Cromite 瀏覽器",
+      "minSdk": 29,
+      "storeVersion": "153.0.8010.37",
+      "knownGood": "153",
+      "status": "實測",
+      "issues": [],
+      "note": "用作系統 WebView 時的閃退問題見 HyRead 那一列。",
+      "sources": [
+        {
+          "url": "https://github.com/uazo/cromite",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/uazo/cromite/releases",
+          "date": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/ilshang2/momobook-tune/blob/main/docs/GUIDE.md",
+          "date": "2026-12-26"
+        }
+      ]
+    }
+  ]
+}

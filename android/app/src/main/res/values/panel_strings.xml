@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="panel_label">momotune 側邊面板</string>
+    <string name="panel_summary">從螢幕邊緣拉出常用按鈕</string>
+    <string name="panel_description">在螢幕邊緣放一條細長的觸發區，點一下或往內滑就展開面板：全刷、刷新模式、情境組、字的大小、最近的 App、返回、截圖、鎖定。\n\n這個服務只接收「換到哪個 App」的通知，用來記住最近的 App 與換 App 後全刷。它沒有要求讀取畫面內容的權限，不會讀取書的內容、輸入的文字或密碼，也不會把 App 清單傳出去。</string>
+</resources>

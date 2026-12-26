@@ -1,56 +1,104 @@
 # momotune — momoBOOK 電子紙調校
 
-momoBOOK 7 吋**彩色**閱讀器（ME0701-C-N）的電子紙調校工具與系統調查。**不需要 root。**
+momoBOOK 7 吋**彩色**閱讀器（ME0701-C-N）的電子紙調校工具與系統調查。有兩種用法：閱讀器上的 **App**，或電腦用 adb 執行的**腳本**。
 
-momo 系統其實內建「每個 App 各自的電子紙設定」，原廠卻沒有做出入口（設定畫面 `EinkSettingsActivity` 寫好了但沒註冊）。momotune 把它打開：
+momo 系統內建「每個 App 各自的電子紙設定」，原廠卻沒有做出入口。momotune 把它打開，另外加上翻頁加速、待機儀表板、無線傳書等功能。
 
-- 單一 App：**清楚模式**（GC16）／**快速模式**（DU），例如閱讀 App 用清楚、瀏覽器用快速
-- 單一 App 的 **DPI**（字和介面大小，讓一頁塞得下更多內容）
-- 單一 App **每 N 次翻頁自動全刷**（清殘影）
-- **自動調光＋自動色溫**：原廠做好但藏起來的功能（依光感測器），一個開關打開
-- 一鍵**還原**，回到出廠值（包括墨案出廠就替某些 App 設好的值）
+[English](README.en.md)｜[改機指南](docs/GUIDE.md)｜[技術調查](docs/FINDINGS.md)｜[閱讀 App 相容表](docs/COMPAT.md)｜[版本紀錄](CHANGELOG.md)
 
-有兩種用法：閱讀器上的 **App**，或電腦上用 adb 執行的**腳本**。
+> **要不要 root？看功能。** 刷新、DPI、全刷間隔在一般身分下就能改，但這是在**已改機**的機器上用非 root 身分測的。**原廠未改機的機器沒有驗證過**，而且多份改機紀錄指出原廠會擋下 `adb install`，App 可能裝不進去。詳見[需要什麼](#需要什麼)。
 
-原廠已經有的功能不重做：下拉選單的「刷新」（全螢幕刷新）、「刷新模式」（全域快速／清楚）、「彩色模式」（飽和度、亮度、深度、對比）。完整調查與實測數據見 [docs/FINDINGS.md](docs/FINDINGS.md)。
+## 功能需要什麼
 
-> English: a no-root app and adb script for the momoBOOK colour e-reader (Moaan firmware, RK3566, colour e-paper). It exposes Moaan's hidden per-app e-ink settings: refresh (GC16/DU), DPI and full-refresh interval, with exact restore. docs/FINDINGS.md covers how the colour HWC differs from the InkPalm (sys.eink.mode is overridden; only GC16 and DU are reachable; refresh_type 4 freezes the panel).
+| 功能 | 直接可用 | adb 授權一次 | root | `ha/` 腳本 | 無障礙 | 重開機 |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| 單一 App：清楚／快速、DPI、全刷間隔 | ✅ | | | | | |
+| 情境組（0.6.0，實驗） | ✅ | | | | | |
+| 全機黑白顯示（0.6.0） | ✅ | | | | | |
+| 全螢幕刷新一次 | ✅ | | | | | |
+| 全域清楚／快速 | | ✅ | | | | |
+| 自動調光＋自動色溫（原廠隱藏功能） | | ✅ | | | | ✅ |
+| 無線傳書 | ✅ | | | | | |
+| 圖書館到期登記與提醒（0.6.0） | ✅ | | | | | |
+| 系統健康頁、匯出／匯入設定（0.6.0） | ✅ ※ | | | | | |
+| 側邊面板、自動全刷（0.6.0，自動全刷為實驗） | | | | | ✅ | |
+| 彩色對比（全機） | | | ✅ | | | |
+| 翻頁加速 | | | ✅ | | | |
+| 音量鍵翻頁 | | | ✅ | | | |
+| 關螢幕手勢（實驗，辨識率低） | | | ✅ | | | |
+| 待機儀表板／書封、閱讀紀錄 | | | ✅ | ✅ | | |
+| HA 狀態卡、警報、留言、到期推播 | | | ✅ | ✅ | | |
 
-## 從開箱開始改機
+- **adb 授權一次**：`adb shell pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS`。用腳本操作就不用授權。
+- **`ha/` 腳本**：[`ha/`](ha/README.md) 裡的背景腳本，要 root。待機儀表板、書封、閱讀紀錄從 0.6.0 起**不需要 Home Assistant**；狀態卡、警報、留言、推播才需要。
+- **直接可用**：不用 root，也不用 adb 授權。傳書與匯出設定第一次使用時，要在系統畫面允許「所有檔案存取權」。
+- ※ 沒有 root 也能用，但看不到或還原不了需要 root 的項目，畫面會標「未知」。
+- 標「實驗」的功能還沒在實機確認效果。
 
-還沒改機？[docs/GUIDE.md](docs/GUIDE.md) 是從全新開箱到 root、第三方書城、中文語言包、效能與 momotune 的完整流程，每一步都有過關條件和實際踩過的坑。用 AI 助理協助改機的話，讓它先讀 [AGENTS.md](AGENTS.md)。
+## 相容狀態
 
-## 重點發現
+| 機型 | 韌體 | 狀態 |
+|---|---|---|
+| 彩色 ME0701-C-N | V05（`MOMO_EPD108_A06_T111_V05`） | ✅ 0.5.2 以前的功能都在這台測過（已 root） |
+| 彩色 | V06 | ⚠️ 本專案沒有測。[YCH81/momobook-autokit](https://github.com/YCH81/momobook-autokit/blob/main/AI-RUNBOOK.md) 的紀錄是在已 root 的 V06 上用 momotune 0.5.2：翻頁加速、彩色對比 80、自動調光、待機書封。其他功能沒有提到 |
+| 黑白 ME0701-B-N | — | ❓ 沒有驗證。面板與韌體不同，彩色相關功能沒有意義 |
+| 原廠未改機 | 任何版本 | ❓ 沒有驗證 |
 
-- **翻頁加速快 31%**：翻頁時 GPU 要合成畫面再做彩色轉換（RKCFA），CPU 也要排版，但調速器來不及升頻。把 CPU 最低頻率拉到 1104 MHz、GPU 拉到 600 MHz——這兩個頻率仍在最低電壓檔，不用升壓——翻頁開始刷新從 383 降到 263 ms。`momotune.sh fast on`（需 root，見 `docs/FINDINGS.md` 第 8 節）
-- **無線傳書**：momotune 開一個區網網頁（http://閱讀器IP:8080，4 位數驗證碼），手機或電腦選 EPUB／PDF 直接傳到 `/sdcard/Books`，也能貼一段文字自動做成 EPUB 電子書、刪除已傳的檔案；閒置 30 分鐘自動關閉
-- **KOReader 繁中字型**：從 HyRead 內附的 OFL 開源字型複製思源宋體 TC、粉圓、芫荽，預設改思源宋體；.txt 小說改成依段落重排、繁中排版規則，不用另外下載（`docs/FINDINGS.md` 第 20 節）
-- **閱讀紀錄**：閱讀 App 在前景、最後操作 5 分鐘內才算；momotune 顯示近 30 天、本週與最長連續天數，HA 有 `sensor.momobook_reading_today`（屬性含本週、30 天、連續天數）
-- **待機儀表板**：關螢幕時顯示日期、農曆、假日倒數、天氣、HA 狀態卡、今日閱讀時間與近 7 天長條圖（需 root＋`ha/`）；也可改成「書封」樣式，顯示 HyRead 正在讀的那本書封面
-- **狀態卡警報**：HA 狀態卡任何一項超過警示值（card 檔第 4 欄，例如 `>2500`、`=off`），待機畫面整圈加紅框、最下方紅條寫出哪一項超標；警示出現或解除時，就算沒接電源也會馬上重畫
-- **KOReader 繁中字典**：萌典（教育部國語辭典）轉 StarDict 的腳本，長按查字（`tools/moedict2stardict.py`，FINDINGS 第 22 節）
-- **每週閱讀報告**：HA 屬性 `prev_week_min`（上週合計）＋範例自動化，週日晚上推播本週閱讀、與上週比較、連續天數（`ha/examples.yaml`）
-- **音量鍵翻頁**：閱讀 App 裡音量鍵變成上下頁，其他地方照常調音量；不用重開機（`keys/`）
-- **關螢幕手勢**（實驗性，辨識率低，見 FINDINGS 第 21 節）：打開觸控晶片原本就有的手勢模式，畫 O 開 HyRead、畫 M 開 momoBOOK（`gesture/`）
-- **Home Assistant 整合**：閱讀器每 5 分鐘把電量、螢幕、目前 App、Wi-Fi 訊號送進 HA；不用裝 App、HTTPS 憑證釘選、權杖只存在閱讀器（需 root，見 `ha/README.md`）
-- **彩色對比**：Rockchip 彩色處理藏有對比參數 `persist.vendor.rkcfa.contgain`（原廠 64、原廠設定畫面沒有），盲測選 80。`momotune.sh contrast 96`（需 root，見第 12 節）
-- CPU、I/O、記憶體匯流排的調校都沒有用（實測差異在 1% 內）
-- 原廠藏了每個 App 各自的刷新／DPI／殘影設定，以及自動調光，momotune 把它們打開
+用過其他韌體或機型的話，歡迎開 [Issue](https://github.com/ilshang2/momobook-tune/issues) 回報，成功或失敗都有幫助。
+
+## 0.6.0 新功能（未發布）
+
+- **系統健康頁**：韌體、root、儲存空間、已裝的閱讀 App 版本一頁看完，也會檢查和其他改機工具的衝突。報告可以匯出，序號、MAC、IP、權杖會先遮掉。
+- **情境組**（實驗）：小說、漫畫、繪本、網頁、PDF，一次設好單一 App 的刷新與全刷間隔，也能存成自訂組。數值是起始建議，還沒逐一比較過。
+- **全機黑白顯示**：使用原廠自己的開關，隨時可以切回彩色。
+- **DPI 重開機後仍有效**：系統只把 DPI 記在記憶體，0.6.0 的 App 會在開機後重新套用。
+- **書封待機支援更多來源**：HyRead 之外，加上 KOReader、讀墨、Kobo（未在實機驗證）；momoBOOK 的書櫃讀法也更新了，同樣待驗證。
+- **HA 連線更省**：每輪合併成一次連線，用電池時拉長間隔，間隔可以自己設。從舊版更新要把 `ha/` 的三個檔一起換掉再重開機，見 [ha/README](ha/README.md)。
+- **圖書館到期提醒**：手動登記書名、圖書館、到期日，前 3 天、前 1 天、當天提醒；待機畫面和 HA 也看得到。
+- **音量鍵方向可以逐 App 設定**：給直排書用；看書時長按音量鍵也能反轉。「自動」判斷方向還沒在實機驗證。
+- **側邊面板**：從螢幕邊緣展開，不離開書就能全刷、切換情境組、改字的大小、換到最近的 App。它是無障礙服務，只接收「換到哪個 App」，不讀畫面內容。
+- **自動全刷**（實驗）：換 App 後、螢幕點亮後各閃一次清殘影，可以分別開關，要先開側邊面板。
+- **傳書更安全**：驗證碼改 6 位數、連錯 5 次鎖定、傳到一半斷線不會留下壞檔；顯示網址 QR，也可以把書和 KOReader 匯出的書摘下載回電腦。
+- **匯出／匯入設定**（存到 `/sdcard/momotune`，不含到期清單與 HA 權杖），還原也更可靠：寫入確認成功才會刪掉記住的原始值。
+
+修正項目見 [CHANGELOG](CHANGELOG.md)。
 
 ## 需要什麼
 
-- 電腦上有 [adb](https://developer.android.com/tools/releases/platform-tools)
-- 閱讀器已開 ADB：原廠機在系統重置後的歡迎畫面依序點四個角進工程模式；已照 [LZ-cpu326/momobook-open](https://github.com/LZ-cpu326/momobook-open) 改機的直接可用
+- 電腦有 [adb](https://developer.android.com/tools/releases/platform-tools)，閱讀器已開 USB 偵錯（開法見[改機指南第 2 節](docs/GUIDE.md#2-進工程模式開-adb)）。
+- **建議使用已改機的閱讀器。** 原廠系統會檢查系統類型並擋下 APK 安裝，`adb install` 也一樣（[bjo4](https://github.com/bjo4/momobook-open-system-skill/blob/main/skills/momobook-open-system/references/services-jar-patch.md)、[wonhao80016](https://github.com/wonhao80016/momobook-unlock/blob/main/docs/08-troubleshooting.md)、[q0821](https://github.com/q0821/momobook-v05-open) 的紀錄一致）。腳本不用安裝，理論上能在開了 adb 的原廠機執行，但沒有人回報過。
 
-在已 root 的 V05 彩色機上測試（全部以非 root 的 shell 身分執行）。**原廠未 root 的機器尚未驗證**，歡迎回報。
+還沒改機？[docs/GUIDE.md](docs/GUIDE.md) 是從開箱到完成的完整流程，每一步都有過關條件。改機會失去保固，也可能弄壞機器。請 AI 助理協助的話，讓它先讀 [AGENTS.md](AGENTS.md)。
 
-## App
+## 安裝 App
 
-1. 從 Releases 下載 `momotune.apk` 安裝（或自己編譯：`cd android && gradle assembleDebug`，純 Java、沒有第三方相依）
-2. 打開 momotune，點要調整的 App，選刷新、字的大小或全刷間隔
-3. 選用：要在 App 裡切全域模式或自動調光，用電腦授權一次 `adb shell pm grant tw.momotune android.permission.WRITE_SECURE_SETTINGS`（也可以直接用原廠的「刷新模式」磚）
+1. 從 [Releases](https://github.com/ilshang2/momobook-tune/releases) 下載 APK，執行 `adb install -r momotune-*.apk`。
+2. 打開 momotune，點要調整的 App（至少要開過一次，系統才有它的設定）。
+3. 需要全域刷新或自動調光時，用 adb 授權一次（指令見上表下方）。
+4. 需要 root 的功能，Magisk 在這台**不會跳出授權視窗**，做法見[改機指南第 10 節](docs/GUIDE.md#10-momotune本-repo)。
 
-App 不連網路。權限只有：結束背景 App（讓新 DPI 在下次開啟時生效），以及選用的 `WRITE_SECURE_SETTINGS`（全域模式，要用 adb 授權）。
+自己編譯（JDK 17、Android SDK 35，沒有第三方相依）：
+
+```sh
+cd android && ./gradlew assembleDebug
+bash tests/run.sh      # 在 repo 根目錄執行，不需要閱讀器
+```
+
+### 連線與權限
+
+App 沒有廣告、分析或自動更新，**不會主動連到外部網路**。會用到網路的只有：
+
+- **無線傳書**：你按「開」時，App 在區網開一個網頁（`http://閱讀器IP:8080`），閒置 30 分鐘自動關閉。連線是**沒有加密的 HTTP**，同一個網路的人有機會看到內容與驗證碼，所以只在可信任的家用網路使用，不要在公共 Wi-Fi 開。
+- **`ha/` 腳本**（選用，不經過 App）：連你自己的 Home Assistant；用書封待機時，如果封面是網址，會向該書店的圖片伺服器下載一次。沒有安裝就不會連線。
+
+| 權限 | 用途 |
+|---|---|
+| `INTERNET`、`ACCESS_WIFI_STATE`、`FOREGROUND_SERVICE` | 無線傳書 |
+| `MANAGE_EXTERNAL_STORAGE`（所有檔案存取權） | 收到的書存到 `/sdcard/Books`；設定匯出到 `/sdcard/momotune` |
+| `KILL_BACKGROUND_PROCESSES` | 改 DPI 後讓 App 重新載入 |
+| `WAKE_LOCK`、`RECEIVE_BOOT_COMPLETED` | 立架模式與到期提醒的鬧鐘 |
+| `WRITE_SECURE_SETTINGS` | 全域刷新、自動調光；沒有用 adb 授權就不會生效 |
+| 無障礙服務 | 側邊面板；要自己到系統設定打開 |
 
 ## 腳本（adb）
 
@@ -62,42 +110,76 @@ adb shell sh /data/local/tmp/momotune.sh help
 | 指令 | 作用 |
 |---|---|
 | `status` | 目前狀態 |
+| `health [--json]` | 健康報告，只讀不寫 |
 | `mode quick\|clear\|default` | 全域刷新（切換 App 後生效） |
 | `app <套件名> mode quick\|clear\|default` | 單一 App 的刷新模式 |
 | `app <套件名> dpi <160-480>\|default` | 單一 App 的 DPI（原廠 300；數字小＝字小） |
 | `app <套件名> ghost <1-1000>\|default` | 單一 App 每 N 次局部刷新自動全刷一次 |
-| `color saturation\|luminance\|depth <0-100>` | 彩色參數（原廠 80／60／70；原廠「彩色模式」磚也能調） |
-| `color default` | 彩色參數還原 |
+| `color saturation\|luminance\|depth <0-100>`、`color default` | 彩色參數（原廠 80／60／70；原廠「彩色模式」磚也能調） |
 | `full` | 全螢幕刷新一次 |
-| `contrast <32-128>\|default` | 彩色對比（需 root）：原廠 64，盲測 80 最好 |
-| `fast on\|off` | 翻頁加速（需 root）：CPU／GPU 最低頻率拉到同電壓上限，開機自動套用 |
-| `light auto on\|off` | 原廠隱藏的自動調光＋自動色溫（重開機後生效） |
-| `reset` | 還原 momotune 改過的所有設定 |
+| `light auto on\|off` | 自動調光＋自動色溫（重開機後生效） |
+| `contrast <32-128>\|default` | 彩色對比，要 root：原廠 64，盲測選 80 |
+| `fast on\|off` | 翻頁加速，要 root |
+| `export [檔案]`、`import <檔案>` | 匯出、匯入設定 |
+| `reset` | 還原腳本改過的設定，逐項回報 |
 
-套件名稱可以用 `adb shell pm list packages` 查。App 至少要打開過一次，系統才會替它建立設定。
+用腳本改的 `dpi` **重開機後會失效**，要重新執行一次；用 App 改的會自動重新套用。
 
-### 建議設定（閱讀用）
+要 root 的指令用 `adb shell su -c 'sh /data/local/tmp/momotune.sh fast on'`。套件名稱用 `adb shell pm list packages` 查。
+
+`ghost` 數的是**面板刷新的次數**，不是頁數：一頁可能刷新不只一次，所以設 10 通常不到 10 頁就會全刷。
 
 ```sh
 T="adb shell sh /data/local/tmp/momotune.sh"
-$T app com.hyread.reader.v3 ghost 10        # HyRead：每 10 頁全刷一次清殘影
-$T app com.android.chrome mode quick         # 瀏覽器捲動用快速模式（套件名依你的瀏覽器）
-$T app tw.ebookservice.voler dpi 260         # 台灣雲端書庫：介面字小一點，一頁顯示更多
+$T app com.hyread.reader.v3 ghost 10     # HyRead：每 10 次刷新全刷一次清殘影
+$T app org.cromite.cromite mode quick    # 瀏覽器捲動用快速模式
+$T app tw.ebookservice.voler dpi 260     # 台灣雲端書庫：字小一點，一頁顯示更多
 ```
+
+## 各功能說明
+
+- **翻頁加速**：把 CPU、GPU 的最低頻率拉到「最低電壓檔」的上限（1104／600 MHz），不升壓。KOReader 實測從觸控到開始刷新由 383 ms 降到 263 ms，約快 31%。耗電影響還沒量。（[FINDINGS 第 8 節](docs/FINDINGS.md)）
+- **彩色對比**：Rockchip 彩色處理的隱藏參數，原廠 64；一位使用者盲測選 80。（第 12 節）
+- **音量鍵翻頁**：只在閱讀 App 裡變成上下頁，其他地方照常調音量。（[`keys/`](keys/README.md)）
+- **待機儀表板**：關螢幕時顯示日期、農曆、天氣、HA 狀態卡、今日閱讀時間；也可以改成正在讀的書的封面。（[`ha/`](ha/README.md)）
+- **狀態卡警報**：任何一項超過你設的門檻時，待機畫面加紅框與紅條。警報在**下一次連上 HA** 才會更新：預設接電 5 分鐘、電池 15 分鐘、電池夜間（23–06 時）30 分鐘一次；閱讀器休眠時腳本會停住，要等有人打開，或立架模式把它叫醒。**不要當成安全警報使用**，重要通知請用 HA 推播。
+- **閱讀紀錄**：閱讀 App 在前景、最後操作 5 分鐘內才算。
+- **KOReader 繁中**：字型、排版、[萌典字典](tools/moedict2stardict.py)的做法在 FINDINGS 第 20、22 節；裁白邊、匯出書摘在[改機指南 9.4](docs/GUIDE.md#94-koreader-小技巧)。
+
+原廠下拉選單已有的「刷新」「刷新模式」「彩色模式」不重做。CPU、I/O、記憶體匯流排的其他調校實測沒有效果，不用改。
+
+## 和 moobook-888-launcher 一起用
+
+[moobook-888-launcher](https://github.com/tbdavid2019/moobook-888-launcher)（原 molauncher）是電子紙桌面，也內建了翻頁加速、音量鍵、待機圖等功能。兩個 App 可以同時安裝，但**下面這些功能只在其中一邊打開**：
+
+| 功能 | 同時打開會怎樣 |
+|---|---|
+| 待機圖 | 兩邊寫同一個檔案，後寫的蓋掉前面的，畫面會變來變去 |
+| 音量鍵翻頁 | 共用同一個按鍵設定檔、各有一支監聽程式，可能按一下翻兩頁；關掉一邊，另一邊也會失效 |
+| 翻頁加速 | 共用同一個開機腳本，效果相同；一邊關掉，另一邊的畫面仍可能顯示「開」 |
+| 關螢幕手勢 | 控制同一顆觸控晶片，關掉一邊會影響另一邊 |
+| 無線傳書 | 都用 8080 連接埠、存到 `/sdcard/Books`，一次開一邊就好 |
+
+建議：待機圖和按鍵選定一邊，另一邊**先在 App 裡關閉**再切換。kichhalauncher 的待機書封腳本也放在 momotune 用的 `/data/adb/momobook-ha/`，不要再安裝本專案的 `ha/` 蓋過去。
 
 ## 安全設計
 
-- 只寫白名單裡的屬性與數值範圍。會讓畫面停住的 `refresh_type=4`、面板電壓 `pmic_vcom` 一律不碰
-- 第一次修改前，把原始設定備份到 `/data/local/tmp/momotune-backup.txt`
-- 每個 App 第一次被修改前的原始值，記在 `/data/local/tmp/momotune-apps.txt`；`reset` 還原成這些值，不會清掉墨案出廠就設好的 App
-- 回歸測試：腳本與 App 各自修改出廠有預設值的 App 後還原，整張設定表（37 列）、彩色屬性、DPI 對照表逐列比對，都跟修改前相同
-- 不註冊桌面（HOME）：這台系統同時有兩個桌面 App 會讓 system_server 當機
+- 只寫白名單裡的項目與數值範圍。會讓畫面停住的 `refresh_type=4`、面板電壓 `pmic_vcom` 一律不碰。
+- ⚠️ 原廠下拉「刷新模式」裡的**「清晰模式」不要選**：從程式看，它會寫入 `refresh_type=4`，就是實測會讓畫面停止更新的值。
+- 原廠的「清除記憶體」會強制停止 momotune，立架模式與到期提醒會跟著停住，再打開一次 App 就恢復。
+- 對比、漂白在這台是全機設定，沒辦法只改一個 App，所以沒有做成單一 App 選項。
+- 每個 App 第一次修改前會記下原始值，「還原」寫回這些值，不會清掉出廠就設好的 App。
+- 腳本的備份放在 `/sdcard/momotune/`（不能寫時退回 `/data/local/tmp`）。App 和腳本各記各的原始值：用哪一個改的，就用哪一個還原。
+- 不註冊桌面（HOME）：這台同時有兩個桌面 App 會讓系統反覆重啟。
+- 移除 App **不會**自動還原設定，也不會刪掉 `/data/adb/service.d/` 的腳本。請先在 App 裡按「還原」再移除。
+- 目前的 APK 用 debug 金鑰簽章，更換計畫見 [docs/SIGNING.md](docs/SIGNING.md)。
 
 ## 致謝
 
 - [rn-os/inkpalm-plus](https://github.com/rn-os/inkpalm-plus)：墨案 InkPalm 的 `eink` 服務、設定表與屬性整理，本專案的起點
 - [LZ-cpu326/momobook-open](https://github.com/LZ-cpu326/momobook-open)：momoBOOK 彩色機改機流程
-- [tbdavid2019/molauncher](https://github.com/tbdavid2019/molauncher)：momoBOOK 電子紙桌面與待機畫面
+- [tbdavid2019/moobook-888-launcher](https://github.com/tbdavid2019/moobook-888-launcher)：momoBOOK 電子紙桌面與待機畫面
+- [YCH81/momobook-autokit](https://github.com/YCH81/momobook-autokit)：V06 彩色機的實跑紀錄
 
 與 momo、台灣大哥大、墨案無關。使用風險自負。
 

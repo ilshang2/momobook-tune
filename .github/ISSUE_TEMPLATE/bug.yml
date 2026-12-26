@@ -1,0 +1,81 @@
+name: 問題回報
+description: 功能不正常、還原失敗、畫面異常
+title: "[問題] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issue 是公開的，送出前請先遮蔽個人資料**：序號、MAC、IP、Wi-Fi 名稱、帳號、Email、權杖、圖書館證號，以及截圖裡的書櫃和狀態列。
+  - type: dropdown
+    id: model
+    attributes:
+      label: 機型
+      options:
+        - 彩色（ME0701-C-N）
+        - 黑白（ME0701-B-N）
+        - 其他（請寫在問題描述）
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: 韌體版本
+      description: 設定 → 關於，或 `adb shell getprop ro.fota.version`
+      placeholder: MOMO_EPD108_A06_T111_V05
+    validations:
+      required: true
+  - type: dropdown
+    id: root
+    attributes:
+      label: 改機狀態
+      options:
+        - 已 root（Magisk）
+        - 已改機但沒有 root
+        - 原廠未改機
+        - 不確定
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: momotune 版本
+      description: App 版本，或 `momotune.sh` 第一行顯示的版本。用腳本或 App 請一併註明。
+      placeholder: 0.6.0（App）
+    validations:
+      required: true
+  - type: input
+    id: others
+    attributes:
+      label: 其他改機工具與桌面
+      description: 例如 Magisk 版本、moobook-888-launcher、kichhalauncher、Key Mapper
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生什麼事
+      description: 實際看到什麼、原本預期什麼
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重現步驟
+      placeholder: |
+        1. 打開…
+        2. 按…
+        3. 看到…
+    validations:
+      required: true
+  - type: textarea
+    id: health
+    attributes:
+      label: 健康報告
+      description: App「系統健康」頁匯出，或執行 `adb shell sh /data/local/tmp/momotune.sh health`。報告會自動遮蔽常見個資，貼上前仍請自己看過一次。沒有的話可以留空。
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 送出前確認
+      options:
+        - label: 我已經檢查並遮蔽文字與截圖裡的個人資料
+          required: true

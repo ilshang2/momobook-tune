@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package tw.momotune;
 
 import android.content.Context;
@@ -7,6 +8,11 @@ final class Root {
     private static final String FAST = "/data/adb/service.d/momotune-fast.sh";
     private static final String CPU = "/sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq";
     private static final String GPU = "/sys/class/devfreq/fde60000.gpu/min_freq";
+
+    private static final long TIMEOUT_MS = 20_000, FEATURE_TIMEOUT_MS = 60_000;
+
+    /** 最近一次失敗的原因（給使用者看的文字）；成功時是空字串。 */
+    static volatile String lastError = "";
 
     private Root() {}
 
@@ -45,28 +51,28 @@ final class Root {
     static boolean setContrast(Context c, int v) {
         if (v < 32 || v > 128) return false;
         String cmd = v == 64
-                ? "resetprop -p --delete persist.vendor.rkcfa.contgain"
+                // 屬性本來就不存在時 resetprop 會回傳失敗，所以看結果
+                ? "resetprop -p --delete persist.vendor.rkcfa.contgain; [ -z \"$(getprop persist.vendor.rkcfa.contgain)\" ]"
                 : "setprop persist.vendor.rkcfa.contgain " + v;
         boolean ok = su(cmd);
         if (ok) c.getSharedPreferences("root", Context.MODE_PRIVATE).edit().putInt("contrast", v).apply();
         return ok;
     }
 
-    /** 待機儀表板：-1 = 關（原廠待機圖），0 = 開（使用中每 5 分鐘更新），>0 = 開＋立架模式每幾分鐘叫醒重畫。 */
+    /** 待機儀表板：-1 = 關（原廠待機圖），0 = 開（使用中定期更新），>0 = 開＋立架模式每幾分鐘叫醒重畫。 */
     static int dash(Context c) {
         return c.getSharedPreferences("root", Context.MODE_PRIVATE).getInt("dash", -1);
     }
 
+    /** HA 回報腳本不是 momotune 的版本時不變更，lastError 說明由誰管理。 */
     static boolean setDash(Context c, int v) {
-        String d = "/data/adb/momobook-ha";
-        String cmd = v < 0
-                ? "rm -f " + d + "/dash; resetprop -p --delete persist.sys.mogu.wallpaper"
-                : "[ -d " + d + " ] && echo " + v + " > " + d + "/dash";
-        boolean ok = su(cmd);
-        if (ok) {
+        boolean ok = script(c, TIMEOUT_MS, "dash " + (v < 0 ? -1 : v));
+        // 腳本由別的工具管理時，「關」只收掉 momotune 自己的排程與記錄（鬧鐘不需要 root）
+        if (ok || (v < 0 && dash(c) >= 0 && lastError.contains("管理"))) {
             c.getSharedPreferences("root", Context.MODE_PRIVATE).edit().putInt("dash", v).apply();
             c.getSharedPreferences("dash", Context.MODE_PRIVATE).edit().putInt("minutes", Math.max(v, 0)).apply();
             DashAlarm.schedule(c, Math.max(v, 0));
+            ok = true;
         }
         return ok;
     }
@@ -76,37 +82,35 @@ final class Root {
         return c.getSharedPreferences("root", Context.MODE_PRIVATE).getBoolean(name, false);
     }
 
+    /**
+     * 開關「keys」（音量鍵翻頁）或「gesture」（關螢幕手勢）。安裝步驟在 assets/momotune-feature.sh：
+     * 每一步都檢查，別的工具已經裝了同類腳本時拒絕，失敗會回復原狀；原因在 lastError。要在背景執行緒呼叫。
+     */
     static boolean setFeature(Context c, String name, boolean on) {
-        String tmp;
-        try { tmp = copyAssets(c); } catch (Exception e) { return false; }
-        String sd = "/data/adb/service.d/", kl = "/data/system/devices/keylayout/";
-        String rebind = "echo gpio-keys > /sys/bus/platform/drivers/gpio-keys/unbind; sleep 1; echo gpio-keys > /sys/bus/platform/drivers/gpio-keys/bind; ";
-        String gm = "/sys/devices/platform/fe5a0000.i2c/i2c-1/1-0038/fts_gesture_mode";
-        String cmd;
-        if (name.equals("keys")) {
-            cmd = on
-                ? "mkdir -p " + kl + " && cp " + tmp + "/gpio-keys.kl " + kl + " && chown -R system:system /data/system/devices && chmod 644 " + kl + "gpio-keys.kl && restorecon -R /data/system/devices && "
-                  + "cp " + tmp + "/momotune-keys.sh " + sd + " && chmod 755 " + sd + "momotune-keys.sh && " + rebind
-                  + "(nohup sh " + sd + "momotune-keys.sh >/dev/null 2>&1 &)"
-                // 檔名拆成變數：指令列若出現完整的「service.d/momotune-keys」，pkill -f 會連自己這個 shell 一起殺掉
-                : "n=momotune-key; pkill -f 'service.d/momotune-key[s]'; rm -f " + kl + "gpio-keys.kl " + sd + "${n}s.sh; " + rebind + "true";
-        } else if (name.equals("gesture")) {
-            cmd = on
-                ? "cp " + tmp + "/momotune-gesture.sh " + sd + " && chmod 755 " + sd + "momotune-gesture.sh && "
-                  + "{ [ -f /data/adb/momotune-gesture.conf ] || cp " + tmp + "/momotune-gesture.conf /data/adb/; } && "
-                  + "(nohup sh " + sd + "momotune-gesture.sh >/dev/null 2>&1 &)"
-                : "n=momotune-gestur; pkill -f 'service.d/momotune-gestur[e]'; rm -f " + sd + "${n}e.sh; echo 0 > " + gm + "; true";
-        } else return false;
-        boolean ok = su(cmd);
+        if (!name.equals("keys") && !name.equals("gesture")) return false;
+        boolean ok = script(c, FEATURE_TIMEOUT_MS, name + (on ? " on" : " off"));
         if (ok) c.getSharedPreferences("root", Context.MODE_PRIVATE).edit().putBoolean(name, on).apply();
         return ok;
     }
 
-    private static String copyAssets(Context c) throws java.io.IOException {
+    private static boolean script(Context c, long timeoutMs, String args) {
+        String dir;
+        try {
+            dir = copyAssets(c);
+        } catch (java.io.IOException e) {
+            lastError = "無法取出安裝腳本：" + e.getMessage();
+            return false;
+        }
+        return exec("sh " + dir + "/momotune-feature.sh " + args, timeoutMs) != null;
+    }
+
+    private static synchronized String copyAssets(Context c) throws java.io.IOException {
         java.io.File dir = new java.io.File(c.getCacheDir(), "scripts");
-        dir.mkdirs();
-        for (String n : c.getAssets().list("")) {
-            if (!n.contains(".")) continue;
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("無法建立資料夾");
+        String[] names = c.getAssets().list("");
+        if (names == null) throw new java.io.IOException("讀不到素材");
+        for (String n : names) {
+            if (!n.startsWith("momotune-") && !n.endsWith(".kl")) continue;
             try (java.io.InputStream in = c.getAssets().open(n);
                  java.io.OutputStream o = new java.io.FileOutputStream(new java.io.File(dir, n))) {
                 byte[] b = new byte[8192]; int r;
@@ -116,12 +120,25 @@ final class Root {
         return dir.getAbsolutePath();
     }
 
-    static boolean su(String cmd) {
+    /** 用 root 執行，結束碼 0 才算成功；20 秒逾時。失敗原因在 lastError。 */
+    static boolean su(String cmd) { return exec(cmd, TIMEOUT_MS) != null; }
+
+    /** 用 root 執行並取得輸出（含錯誤訊息，去掉頭尾空白）；沒有 root、逾時或結束碼不是 0 時回傳 null。 */
+    static String suOut(String cmd) { return exec(cmd, TIMEOUT_MS); }
+
+    private static String exec(String cmd, long timeoutMs) {
         try {
-            Process p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();
-            return p.waitFor() == 0;
-        } catch (Exception e) {
-            return false;
+            RootShell.Result r = RootShell.run(timeoutMs, "su", "-c", cmd);
+            if (r.ok()) { lastError = ""; return r.out; }
+            lastError = r.timeout ? "執行逾時（" + timeoutMs / 1000 + " 秒），已中止"
+                    : r.out.isEmpty() || r.out.contains("Permission denied") || r.out.contains("rejected")
+                    ? "沒有 root 權限，或指令失敗（結束碼 " + r.code + "）" : r.out;
+        } catch (java.io.IOException e) {
+            lastError = "這台機器沒有 root（找不到 su）";
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            lastError = "已中斷";
         }
+        return null;
     }
 }

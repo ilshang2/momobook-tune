@@ -1,0 +1,21 @@
+name: 功能建議
+description: 想要的功能或改善
+title: "[建議] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 遇到什麼不方便
+      description: 先說使用情境，不用先想做法
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 希望怎麼運作
+  - type: textarea
+    id: refs
+    attributes:
+      label: 參考資料
+      description: 其他機器的做法或開源專案連結。會影響面板電壓、波形、開機分割區的建議不會採用。
