@@ -32,9 +32,9 @@ jobs:
         run: bash tests/run.sh
 
       # 每次用臨時的 debug 金鑰簽章：只確認編得過，不能發布，也不能覆蓋已安裝的版本
-      - name: 編譯 debug APK
+      - name: 登入助手單元測試、編譯 debug APK
         working-directory: android
-        run: sh ./gradlew --no-daemon assembleDebug
+        run: sh ./gradlew --no-daemon :hyread:testDebugUnitTest :app:assembleDebug
 
       - uses: actions/upload-artifact@v7
         with:

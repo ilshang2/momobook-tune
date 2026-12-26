@@ -59,6 +59,10 @@ public class MainActivity extends Activity {
         ui.choice(r, "備份與匯入", false, () -> open(BackupActivity.class));
         ui.choice(r, "全部還原", false, this::confirmReset);
 
+        ui.section("圖書館一鍵登入（HyRead）");
+        ui.button("圖書館一鍵登入（HyRead）", () -> startActivity(io.github.ilshang2.hyreadbatch.app.Host.intent(this)));
+        ui.note("輸入一次帳號密碼，自動在 HyRead 逐館「新增圖書館＋登入」。各館要用同一組帳密；要先開啟它自己的無障礙服務。併入 momotune 後未在實機驗證。");
+
         ui.section("每個 App");
         ui.note("點 App 設定刷新、字的大小、全刷間隔，或一次套用「小說／漫畫／網頁」等情境。App 至少要打開過一次。");
         appList();

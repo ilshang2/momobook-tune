@@ -15,6 +15,9 @@ final class PanelLogic {
             "com.android.permissioncontroller", "com.android.mgs.pinyin",
             "com.sohu.inputmethod.sogou.oem", "com.sogou.inputmethod.iot");
 
+    /** 同一個 App 裡的登入助手，套件名稱和 momotune 不同。 */
+    private static final String LOGIN = "io.github.ilshang2.hyreadbatch.";
+
     private final String self;
     private final List<String> recent = new ArrayList<>();
     private String current = "";
@@ -29,7 +32,7 @@ final class PanelLogic {
      */
     boolean onWindow(String pkg, String cls, Set<String> ime) {
         if (pkg == null || pkg.isEmpty() || SYSTEM.contains(pkg) || ime.contains(pkg)) return false;
-        if (pkg.equals(self) && (cls == null || !cls.startsWith(self + ".") || !cls.endsWith("Activity"))) return false;
+        if (pkg.equals(self) && (cls == null || !(cls.startsWith(self + ".") || cls.startsWith(LOGIN)) || !cls.endsWith("Activity"))) return false;
         if (pkg.equals(current)) return false;
         boolean first = current.isEmpty();
         current = pkg;

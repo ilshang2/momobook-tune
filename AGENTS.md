@@ -25,7 +25,9 @@
 
 - 測試：`bash tests/run.sh`（要 JDK 17，用 `JAVA_HOME` 指定；不需要閱讀器）。編譯：`cd android && ./gradlew assembleDebug`。
 - 裝置端腳本跑在 mksh＋toybox 上，沒有 sqlite3；換行一律 LF。
-- 不加第三方相依，不用 AndroidX。可測的邏輯拆成不依賴 Android 的類別。
+- 不加第三方相依，不用 AndroidX。唯一例外：`android/hyread`（HyRead 登入助手）用 Kotlin，會多 Kotlin 標準庫；單元測試用 JUnit，不進 APK。可測的邏輯拆成不依賴 Android 的類別。
 - 不複製 AGPL／GPL 或沒有標授權的程式碼。moobook-888-launcher 的桌面程式只能參考行為。
+- `android/hyread` 和獨立版 [hyread-batch](https://github.com/ilshang2/hyread-batch) 共用程式，套件名稱維持 `io.github.ilshang2.hyreadbatch`；修規則或畫面辨識時兩邊都要改。單元測試：`cd android && ./gradlew :hyread:testDebugUnitTest`。
+- 登入助手的紅線不可放寬：每館每輪只送出一次、任一館失敗整批停、不重試；帳密只在記憶體，不進檔案、log、剪貼簿、備份；登入助手的程式碼不使用網路 API；沒有除錯例外（發布的 APK 是 debug build type，但 `debuggable` 必須是 false）。momotune 只能透過 `Host` 使用它。
 - 每個會寫入系統的功能都要有還原方法；沒有在實機驗證的效果，在介面與文件標「實驗」或「未驗證」。
 - 已發布的 APK 不可替換（有其他專案鎖定雜湊值），修正一律發新版號。

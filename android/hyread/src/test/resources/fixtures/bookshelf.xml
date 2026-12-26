@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- 合成 fixture，不含任何真實帳號 -->
+<hierarchy rotation="0">
+  <node text="" resource-id="" class="android.widget.FrameLayout" package="com.hyread.reader.v3" content-desc="" clickable="false" enabled="true" password="false" bounds="[0,0][1264,1680]">
+    <node text="" resource-id="" class="android.widget.LinearLayout" package="com.hyread.reader.v3" content-desc="" clickable="false" enabled="true" password="false" bounds="[0,0][1264,1680]">
+      <node text="最近閱讀" resource-id="com.hyread.reader.v3:id/boxTypeBtnRecent" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[0,120][210,200]" />
+      <node text="已購" resource-id="com.hyread.reader.v3:id/boxTypeBtnBuy" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[210,120][420,200]" />
+      <node text="借閱中" resource-id="com.hyread.reader.v3:id/boxTypeBtnAvail" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[420,120][630,200]" />
+      <node text="收藏" resource-id="com.hyread.reader.v3:id/boxTypeBtnFavorite" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[630,120][840,200]" />
+      <node text="書櫃" resource-id="com.hyread.reader.v3:id/boxTabBookcaseBtn" class="android.widget.TextView" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[182,1543][332,1656]" />
+      <node text="圖書館" resource-id="com.hyread.reader.v3:id/boxTabShopBtn" class="android.widget.TextView" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[482,1543][632,1656]" />
+      <node text="我的" resource-id="com.hyread.reader.v3:id/boxTabPersonalBtn" class="android.widget.TextView" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[782,1543][932,1656]" />
+    </node>
+  </node>
+</hierarchy>

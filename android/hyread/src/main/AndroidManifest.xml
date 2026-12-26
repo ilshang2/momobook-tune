@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 併入 momotune 的登入助手。這裡不宣告任何網路權限；momotune 本身因無線傳書有 INTERNET。
+     application 層屬性（label、theme、備份規則）由 :app 決定，不要寫在這裡。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 帳號密碼卡的前景通知用；SPECIAL_USE 只有 Android 14 以上會看 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <queries>
+        <package android:name="com.hyread.reader.v3" />
+    </queries>
+
+    <application>
+        <!-- 沒有桌面圖示，只能從 momotune 主畫面或通知打開 -->
+        <activity
+            android:name=".app.MainActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 帳號密碼卡有內容時的前景服務，讓記憶體裡的帳密不會因為切 App 被回收 -->
+        <service
+            android:name=".app.CardService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="在記憶體保管 HyRead 批次登入用的帳密，直到使用者清除或到期" />
+        </service>
+
+        <service
+            android:name=".app.HyReadService"
+            android:exported="true"
+            android:label="@string/service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+    </application>
+</manifest>

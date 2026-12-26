@@ -19,7 +19,7 @@
         <package android:name="tw.kichha.launcher" />
     </queries>
     <!-- 兩個 exported 接收器只收系統與 root／shell（持有 DUMP）送的廣播，別的 App 不能冒充狀態卡 -->
-    <application android:label="momotune" android:icon="@drawable/ic_tile" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+    <application android:label="momotune" android:fullBackupContent="@xml/backup_rules" android:icon="@drawable/ic_tile" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

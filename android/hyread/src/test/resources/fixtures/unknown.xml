@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- 合成 fixture，不含任何真實帳號 -->
+<hierarchy rotation="0">
+  <node text="" resource-id="" class="android.widget.FrameLayout" package="com.hyread.reader.v3" content-desc="" clickable="false" enabled="true" password="false" bounds="[0,0][1264,1680]">
+    <node text="" resource-id="" class="android.webkit.WebView" package="com.hyread.reader.v3" content-desc="" clickable="false" enabled="true" password="false" bounds="[0,0][1264,1680]">
+      <node text="發現新版本" resource-id="" class="android.widget.TextView" package="com.hyread.reader.v3" content-desc="" clickable="false" enabled="true" password="false" bounds="[200,700][1064,780]" />
+      <node text="稍後" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[200,900][600,980]" />
+    </node>
+  </node>
+</hierarchy>

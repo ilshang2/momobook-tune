@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 登入助手的紀錄（試跑旗標、被拒絕的館名）與登入頁結構檔不進系統備份；帳密本來就只在記憶體 -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="hyread_batch.xml" />
+    <exclude domain="external" path="dumps/" />
+</full-backup-content>

@@ -346,6 +346,7 @@ momotune 的功能大致如下（完整對照見 [README](../README.md#功能需
 | 每個 App 的刷新模式／DPI／全刷間隔 | 不用 | 原廠隱藏的功能 |
 | 全域刷新、自動調光 | 不用 | 要用 adb 授權一次 `WRITE_SECURE_SETTINGS`；自動調光重開機後生效 |
 | 翻頁加速（CPU 1104 MHz／GPU 600 MHz 最低頻率） | 要 | 開機腳本要 `sleep 15`：原廠在開機完成時會把 CPU 最低頻率寫回 0 |
+| 圖書館一鍵登入（HyRead，0.7.0） | 不用 | 要開它自己的無障礙服務；併入 momotune 後未在實機驗證，見 README |
 | 無線傳書 | 不用 | 要給「所有檔案存取權」；用完就關 |
 | 音量鍵翻頁（`keys/`）、閱讀紀錄（`ha/`） | 要 | 見 README |
 | 待機儀表板／書封、Home Assistant 整合（`ha/`） | 要 | HA 權杖只存在閱讀器（600 root-only），不進 repo |

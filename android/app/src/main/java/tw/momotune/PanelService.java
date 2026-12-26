@@ -36,6 +36,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import io.github.ilshang2.hyreadbatch.app.Host;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -61,6 +63,8 @@ public class PanelService extends AccessibilityService {
     private String imeSetting = "";
     private boolean onSwitch;
     private BroadcastReceiver wake;
+    /** 圖書館登入批次進行中：收起觸發區與面板、不自動全刷，免得登入助手的手勢點到面板按鈕。 */
+    private boolean held;
 
     static boolean running() { return instance != null; }
 
@@ -83,7 +87,17 @@ public class PanelService extends AccessibilityService {
         instance = this;
         if (logic == null) logic = new PanelLogic(getPackageName());
         wm = getSystemService(WindowManager.class);
+        held = Host.batchRunning();
+        Host.setListener(this::syncBatch);
         applyPrefs();
+    }
+
+    private void syncBatch() {
+        boolean busy = Host.batchRunning();
+        if (instance != this || busy == held) return;
+        held = busy;
+        closePanel();
+        if (busy) { h.removeCallbacks(refresh); removeStrip(); } else addStrip();
     }
 
     @Override
@@ -99,7 +113,7 @@ public class PanelService extends AccessibilityService {
     }
 
     private void teardown() {
-        if (instance == this) instance = null;
+        if (instance == this) { instance = null; Host.setListener(null); }
         h.removeCallbacksAndMessages(null);
         listenWake(false);
         closePanel();
@@ -165,6 +179,7 @@ public class PanelService extends AccessibilityService {
 
     private void scheduleRefresh() {
         h.removeCallbacks(refresh);
+        if (held) return;
         h.postDelayed(refresh, logic.refreshDelay(SystemClock.uptimeMillis()));
     }
 
@@ -179,6 +194,7 @@ public class PanelService extends AccessibilityService {
 
     private void addStrip() {
         removeStrip();
+        if (held) return;
         boolean right = right(), line = prefs(this).getBoolean("line", true);
         int w = dp(STRIP_DP), height = dp(STRIP_HEIGHT_DP);
         View v = new View(this) {
@@ -252,7 +268,7 @@ public class PanelService extends AccessibilityService {
     }
 
     private void openPanel() {
-        if (panel != null) return;
+        if (panel != null || held) return;
         String pkg = logic.current();
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);

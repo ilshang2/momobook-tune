@@ -2,4 +2,6 @@ local.properties
 .gradle/
 build/
 app/build/
+hyread/build/
 *.jks
+.kotlin/

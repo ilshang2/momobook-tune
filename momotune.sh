@@ -6,7 +6,7 @@
 # 語法限制：Android 的 mksh＋toybox（沒有 sqlite3、bash 陣列、GNU 專屬選項）。
 # SPDX-License-Identifier: Apache-2.0
 
-VERSION=0.6.0
+VERSION=0.7.0
 TESTED_FW=MOMO_EPD108_A06_T111_V05          # 實機測過的韌體
 U=content://com.android.systemui.eink/einksettings
 

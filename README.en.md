@@ -19,6 +19,7 @@ It depends on the feature:
 | Wi-Fi book transfer, manual library due-date reminders (0.6.0) | None |
 | Health page, settings export/import (0.6.0) | None; root-only items are shown as unknown or skipped |
 | Global refresh mode, automatic front light | One-time adb grant of `WRITE_SECURE_SETTINGS`; automatic light also needs a reboot |
+| One-tap library login for HyRead (0.7.0, not yet verified on a device after the merge) | Its own accessibility service |
 | Side panel and automatic full refresh after app switch or wake (0.6.0, experimental) | Accessibility service |
 | System-wide colour contrast, faster page turns, volume-key page turning | Root |
 | Screen-off gestures (experimental, unreliable) | Root |
@@ -26,6 +27,20 @@ It depends on the feature:
 | Home Assistant card, alerts and messages | Root, the `ha/` script and Home Assistant. Not a safety alarm: nothing updates while the reader is asleep |
 
 "None" means the feature ran as a non-root user **on a reader that had already been modded**. It has not been tested on an untouched stock reader. Several independent modding guides report that stock firmware blocks APK installation, including `adb install` ([example](https://github.com/bjo4/momobook-open-system-skill/blob/main/skills/momobook-open-system/references/services-jar-patch.md)), so the app may not install there.
+
+## One-tap library login (HyRead, 0.7.0)
+
+Enter one library account, tick the libraries, and momotune drives the official HyRead app to add and sign in to each of up to 25 Taiwanese libraries. Libraries that are already signed in are skipped. This is the standalone [hyread-batch](https://github.com/ilshang2/hyread-batch) 0.2.0, which has been run on real devices; **the merged version has not been verified on a device yet**. Unofficial, and not affiliated with HyRead or any library.
+
+1. Install HyRead 3 and open it once.
+2. In momotune open 「圖書館一鍵登入（HyRead）」 and turn on the accessibility service named 「momotune 圖書館一鍵登入（HyRead）」. It is separate from the side panel service.
+3. Enter the account and password and tap 「存入」 (store). All selected libraries must share the same credentials.
+4. Tap 「檢查登入狀態」 (check), 「勾選未登入」 (select not signed in), then 「開始」 (start).
+5. The first run is limited to one library and pauses at the login page until you confirm.
+
+Each library gets one login attempt per run, and any failure stops the whole batch without retrying. CAPTCHAs must be solved by you. HyRead allows three devices per library, so do not reinstall it just to start over.
+
+Credentials stay in memory only: never in files, logs, backups or exported settings. momotune holds the `INTERNET` permission for Wi-Fi transfer; the login code itself makes no network calls and does not send credentials anywhere. If you want an app with no network permission at all, use the [standalone version](https://github.com/ilshang2/hyread-batch).
 
 ## Tested devices
 
@@ -54,7 +69,7 @@ adb shell sh /data/local/tmp/momotune.sh reset
 
 An app must have been opened at least once before it has a settings row. `ghost N` counts panel updates, not pages, so a full refresh usually comes before the Nth page.
 
-Build from source with JDK 17 and Android SDK 35: `cd android && ./gradlew assembleDebug`. Desktop tests: `bash tests/run.sh`.
+Build from source with JDK 17 and Android SDK 35: `cd android && ./gradlew assembleDebug`. Desktop tests: `bash tests/run.sh`; login helper unit tests: `./gradlew :hyread:testDebugUnitTest`. The only third-party code in the APK is the Kotlin standard library.
 
 ## Network use
 

@@ -1,0 +1,12 @@
+// HyRead 登入助手（Kotlin）。只多 Kotlin 標準庫，不加 AndroidX 或其他相依。
+plugins { id 'com.android.library'; id 'org.jetbrains.kotlin.android' }
+android {
+    namespace 'io.github.ilshang2.hyreadbatch'   // 和獨立版相同，方便同步
+    compileSdk 35
+    defaultConfig { minSdk 30 }
+    buildFeatures { buildConfig = false }         // 故意不產生：不能有任何依 DEBUG 開啟的行為
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+dependencies { testImplementation 'junit:junit:4.13.2' }

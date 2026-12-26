@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- 合成 fixture，館名與張數都是虛構，不含任何真實帳號 -->
+<hierarchy rotation="0">
+  <node text="" resource-id="" class="android.widget.FrameLayout" package="com.hyread.reader.v3" content-desc="" clickable="false" enabled="true" password="false" bounds="[0,0][1264,1680]">
+    <node text="" resource-id="" class="android.webkit.WebView" package="com.hyread.reader.v3" content-desc="" clickable="false" enabled="true" password="false" bounds="[0,0][1264,1540]">
+      <node text="HyRead 書店/圖書館(9)" resource-id="" class="android.widget.TextView" package="com.hyread.reader.v3" content-desc="" clickable="false" enabled="true" password="false" bounds="[40,214][700,270]" />
+      <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="新增圖書館" clickable="true" enabled="true" password="false" bounds="[1038,214][1235,270]" />
+      <node text="" resource-id="" class="android.view.View" package="com.hyread.reader.v3" content-desc="HyRead 書店 更多" clickable="true" enabled="true" password="false" bounds="[60,300][900,410]" />
+      <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="HyRead 書店_登出" clickable="true" enabled="true" password="false" bounds="[960,300][1200,410]" />
+      <node text="" resource-id="" class="android.view.View" package="com.hyread.reader.v3" content-desc="國家圖書館 更多" clickable="true" enabled="true" password="false" bounds="[60,300][900,410]" />
+      <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="國家圖書館_登出" clickable="true" enabled="true" password="false" bounds="[960,300][1200,410]" />
+      <node text="" resource-id="" class="android.view.View" package="com.hyread.reader.v3" content-desc="屏東縣公共圖書館 更多" clickable="true" enabled="true" password="false" bounds="[60,300][900,410]" />
+      <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="屏東縣公共圖書館_登出" clickable="true" enabled="true" password="false" bounds="[960,300][1200,410]" />
+      <node text="" resource-id="" class="android.view.View" package="com.hyread.reader.v3" content-desc="澎湖縣立圖書館 更多" clickable="true" enabled="true" password="false" bounds="[60,300][900,410]" />
+      <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="澎湖縣立圖書館_登出" clickable="true" enabled="true" password="false" bounds="[960,300][1200,410]" />
+      <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="嘉義縣公共圖書館_登出" clickable="true" enabled="true" password="false" bounds="[960,0][1200,0]" />
+      <node text="" resource-id="" class="android.view.View" package="com.hyread.reader.v3" content-desc="" clickable="false" enabled="true" password="false" bounds="[80,300][1184,1600]">
+        <node text="新增HyRead圖書館" resource-id="" class="android.widget.TextView" package="com.hyread.reader.v3" content-desc="" clickable="false" enabled="true" password="false" bounds="[120,320][700,380]" />
+        <node text="台灣" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[120,400][420,460]" />
+        <node text="公共圖書館" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[440,400][740,460]" />
+        <node text="" resource-id="" class="android.widget.EditText" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[120,480][1144,540]" />
+        <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="臺中市立圖書館" clickable="true" enabled="true" password="false" bounds="[120,560][1144,640]" />
+        <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="屏東縣公共圖書館 已加入" clickable="true" enabled="true" password="false" bounds="[120,650][1144,730]" />
+        <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="臺南市立圖書館" clickable="true" enabled="true" password="false" bounds="[120,740][1144,820]" />
+        <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="彰化縣公共圖書館" clickable="true" enabled="true" password="false" bounds="[120,0][1144,0]" />
+        <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="全部清除" clickable="true" enabled="true" password="false" bounds="[120,1500][500,1560]" />
+        <node text="" resource-id="" class="android.widget.Button" package="com.hyread.reader.v3" content-desc="新增圖書館" clickable="true" enabled="true" password="false" bounds="[700,1500][1144,1560]" />
+      </node>
+    </node>
+      <node text="圖書館" resource-id="com.hyread.reader.v3:id/boxTabShopBtn" class="android.widget.TextView" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[482,1543][632,1656]" />
+      <node text="我的" resource-id="com.hyread.reader.v3:id/boxTabPersonalBtn" class="android.widget.TextView" package="com.hyread.reader.v3" content-desc="" clickable="true" enabled="true" password="false" bounds="[782,1543][932,1656]" />
+  </node>
+</hierarchy>

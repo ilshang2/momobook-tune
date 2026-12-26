@@ -35,6 +35,10 @@ public class PanelTest {
         eq(List.of("c", "b"), l.recent());
         eq(true, l.onWindow("tw.momotune", "tw.momotune.MainActivity", ime));
         eq(List.of("a", "c", "b"), l.recent());
+        l.onWindow("a", "a.Main", ime);
+        eq(false, l.onWindow("tw.momotune", "android.app.AlertDialog", ime));
+        eq(true, l.onWindow("tw.momotune", "io.github.ilshang2.hyreadbatch.app.MainActivity", ime));   // 登入助手的頁面
+        eq(List.of("a", "c", "b"), l.recent());
         for (int i = 0; i < 50; i++) l.onWindow("p" + i, null, ime);
         eq(true, l.recent().size() <= 12);
 

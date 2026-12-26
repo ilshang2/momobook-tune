@@ -41,7 +41,7 @@ body:
     attributes:
       label: momotune 版本
       description: App 版本，或 `momotune.sh` 第一行顯示的版本。用腳本或 App 請一併註明。
-      placeholder: 0.6.0（App）
+      placeholder: 0.7.0（App）
     validations:
       required: true
   - type: input

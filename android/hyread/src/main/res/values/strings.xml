@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_label">momotune 圖書館一鍵登入（HyRead）</string>
+    <string name="service_description">依你勾選的館別，自動在 HyRead 中「新增圖書館＋登入」。只讀取與操作 HyRead（com.hyread.reader.v3）的畫面。每館最多送出登入一次，任一館失敗整批停止。\n\n帳密只放在記憶體，不存檔。momotune 因無線傳書有網路權限；登入助手的程式碼本身不連網、不傳送帳密。想要完全沒有網路權限，請用獨立版：https://github.com/ilshang2/hyread-batch\n\n這和「momotune 側邊面板」是兩個獨立的開關。</string>
+</resources>
